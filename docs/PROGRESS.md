@@ -1673,3 +1673,4 @@ Phone look and motion: NOT run here.
   has no Android build-tools for a local install test.
 - Host tests run here, all PASS: `check_ui_resources.py`, `test_patch_metadata.py`, `test_fresh_install.py` (8), `test_signing_preflight.py`, `test_install_over_guard.py`, `scripts/progress.py`, `test_verify_fresh_install.py` (4), and `make test`. The earlier CI failure (`test_fresh_install.py` mock) was fixed in this commit.
 - Phone install and Figma: NOT run here.
+- Publish step for `[fresh-install-apk]` failed on push run `47671538071` (CI-only, not reproduced here). Its verifier error went to stderr, which was not shown. The step now captures apksigner and aapt2 output and the verifier's stderr as annotations, and fails with those messages.

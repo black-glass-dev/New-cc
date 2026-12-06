@@ -266,7 +266,19 @@ jobs:
           apk=app/build/outputs/apk/debug/owncut-fresh-install-debug.apk
           cp app/build/outputs/apk/debug/app-debug.apk "$apk"
           # Printed as notices so the signing schemes and SHA-256 can be read from the check annotations.
-          python3 scripts/verify_fresh_install.py "$apk" "$ANDROID_HOME/build-tools/36.0.0/apksigner" "$OWNCUT_VERSION_CODE" "$GITHUB_SHA" | sed 's/^/::notice::/'
+          # Diagnostics first, so a failure is visible in the check annotations even without the raw log.
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          "$bt/apksigner" verify --verbose --print-certs "$apk" 2>&1 | head -40 | sed 's/^/::notice::apksigner: /' || true
+          "$bt/aapt2" dump badging "$apk" 2>&1 | head -12 | sed 's/^/::notice::aapt2: /' || true
+          set +e
+          python3 scripts/verify_fresh_install.py "$apk" "$bt/apksigner" "$OWNCUT_VERSION_CODE" "$GITHUB_SHA" > "$RUNNER_TEMP/verify-fresh.out" 2> "$RUNNER_TEMP/verify-fresh.err"
+          verify_rc=$?
+          set -e
+          sed 's/^/::notice::/' "$RUNNER_TEMP/verify-fresh.out"
+          if [ "$verify_rc" -ne 0 ]; then
+            tail -n 12 "$RUNNER_TEMP/verify-fresh.err" | sed 's/^/::error::verify_fresh_install: /'
+            exit "$verify_rc"
+          fi
           sha256sum "$apk" | sed 's/^/::notice::apk sha256 /'
           (cd app/build/outputs/apk/debug && sha256sum owncut-fresh-install-debug.apk > owncut-fresh-install-debug.apk.sha256)
           tag="fresh-install-${GITHUB_RUN_ID}"
