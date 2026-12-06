@@ -268,13 +268,9 @@ jobs:
           # Printed as notices so the signing schemes and SHA-256 can be read from the check annotations.
           # Diagnostics first, so a failure is visible in the check annotations even without the raw log.
           bt="$ANDROID_HOME/build-tools/36.0.0"
-          "$bt/apksigner" verify --verbose --print-certs "$apk" 2>&1 | head -40 | sed 's/^/::notice::apksigner: /' || true
-          {
-            echo '### Fresh-install APK diagnostics'
-            echo '```'
-            "$bt/aapt2" dump badging "$apk" 2>&1 | head -40
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY" || true
+          badging_head=$("$bt/aapt2" dump badging "$apk" 2>&1 | head -30 | tr -d '\r')
+          printf '%s\n' "$badging_head" | sed 's/^/aapt2 badging: /' | head -40 >> "$GITHUB_STEP_SUMMARY" || true
+          python3 -c 'import sys; t=sys.stdin.read()[:3000]; print("::notice title=aapt2 badging::"+t.replace("%","%25").replace("\n","%0A"))' <<< "$badging_head"
           set +e
           python3 scripts/verify_fresh_install.py "$apk" "$bt/apksigner" "$OWNCUT_VERSION_CODE" "$GITHUB_SHA" > "$RUNNER_TEMP/verify-fresh.out" 2> "$RUNNER_TEMP/verify-fresh.err"
           verify_rc=$?
