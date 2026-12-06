@@ -4,6 +4,7 @@ INCLUDES = -Iengine/color/include -Iengine/session/include -Iengine/graph/includ
 SOURCES = engine/color/src/color_gpu.cpp engine/color/src/color.cpp engine/color/src/color_fp32.cpp engine/color/src/color_output.cpp engine/color/src/yuv_convert.cpp engine/session/src/session_registry.cpp engine/session/src/session_coordinator.cpp engine/graph/src/graph.cpp engine/core/src/time.cpp engine/timeline/src/timeline.cpp engine/commands/src/command_history.cpp engine/project/src/project.cpp
 .PHONY: test clean
 test:
+	python3 tests/test_verify_fresh_install.py
 	$(CXX) $(CXXFLAGS) -Iengine/color/include engine/color/src/color.cpp engine/color/src/color_gpu.cpp tests/unit/color_gpu_tests.cpp -o /tmp/owncut_color_gpu_tests
 	/tmp/owncut_color_gpu_tests
 	$(CXX) $(CXXFLAGS) -pthread $(INCLUDES) $(SOURCES) tests/unit/grade_project_tests.cpp -o /tmp/owncut_grade_project_tests

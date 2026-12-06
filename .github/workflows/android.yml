@@ -265,7 +265,9 @@ jobs:
         run: |
           apk=app/build/outputs/apk/debug/owncut-fresh-install-debug.apk
           cp app/build/outputs/apk/debug/app-debug.apk "$apk"
-          python3 scripts/verify_fresh_install.py "$apk" "$ANDROID_HOME/build-tools/36.0.0/apksigner" "$OWNCUT_VERSION_CODE" "$GITHUB_SHA"
+          # Printed as notices so the signing schemes and SHA-256 can be read from the check annotations.
+          python3 scripts/verify_fresh_install.py "$apk" "$ANDROID_HOME/build-tools/36.0.0/apksigner" "$OWNCUT_VERSION_CODE" "$GITHUB_SHA" | sed 's/^/::notice::/'
+          sha256sum "$apk" | sed 's/^/::notice::apk sha256 /'
           (cd app/build/outputs/apk/debug && sha256sum owncut-fresh-install-debug.apk > owncut-fresh-install-debug.apk.sha256)
           tag="fresh-install-${GITHUB_RUN_ID}"
           gh release create "$tag" "$apk" "$apk.sha256" app/build/outputs/apk/debug/fresh-install-metadata.json \

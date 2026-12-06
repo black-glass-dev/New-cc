@@ -1663,3 +1663,13 @@ Phone export and playback: NOT run here.
 Tests run here: `python3 tests/check_ui_resources.py` PASS (548 strings; all four theme contrasts including "cinema").
 Not run here: Kotlin compile and host tests (no JDK/kotlinc). Android build, lint and instrumentation: CI only.
 Phone look and motion: NOT run here.
+
+## Install failure "There was a problem while parsing the package" (fresh-install 1208)
+
+- The phone's package installer rejected the 1208 candidate at parse time. Its file manager read the icon, so the zip and
+  manifest are readable. The CI check for the candidate did not assert the signature scheme. It now requires APK Signature
+  Scheme v2, verifies the zip CRCs, requires minSdk 26 or lower, and prints the schemes, ABIs and SHA-256 as check notices.
+- Root cause on the phone is NOT established. The sandbox cannot download the release asset (release host not allowed) and
+  has no Android build-tools for a local install test.
+- Tests run here: `python3 tests/test_verify_fresh_install.py` PASS (4 parser tests). `check_ui_resources.py` not re-run for this change.
+- Phone install and Figma: NOT run here.
