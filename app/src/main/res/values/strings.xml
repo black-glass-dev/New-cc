@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Owncut</string>
+    <string name="app_name">Cinema Cut</string>
     <string name="action_pause" formatted="false">Pause</string>
     <string name="language" formatted="false">Language</string>
     <string name="message_027434fe36" formatted="false">Project document opened</string>
@@ -563,4 +563,7 @@
     <string name="export_settings_start" formatted="false">Start export</string>
     <string name="export_unfinished_title" formatted="false">Last export did not finish</string>
     <string name="export_unfinished_message" formatted="false">The previous export stopped before it finished. The last recorded step is below. Copy this report and send it to the developer.</string>
+    <string name="theme_cinema" formatted="false">Cinema · light / black</string>
+    <string name="home_hero_title" formatted="false">Start a new cut</string>
+    <string name="home_hero_body" formatted="false">Create a project, or open one you saved.</string>
 </resources>

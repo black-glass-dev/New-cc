@@ -29,7 +29,7 @@ def luminance(rgb):
 
 import json
 palettes = json.loads((ROOT / 'app/src/main/assets/studio_themes.json').read_text())
-assert set(palettes) == {'graphite','midnight','ember'}
+assert set(palettes) == {'cinema','graphite','midnight','ember'}
 for name, palette in palettes.items():
     for foreground in ('text','muted','accent'):
         for background in ('background','surface','raised','selection'):

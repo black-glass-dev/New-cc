@@ -359,7 +359,7 @@ class MainActivity : LocalizedActivity(), TextureView.SurfaceTextureListener {
             gravity = Gravity.CENTER_VERTICAL
         }
         projectTitle = title
-        title.text = "Owncut · ${projectName}"
+        title.text = "${getString(R.string.app_name)} · ${projectName}"
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         header.addView(actionButton(AppLanguage.text(R.string.message_e8a5c38200), StudioIcon.HOME) { returnToLibrary() }, LinearLayout.LayoutParams(dp(52), dp(52)))
         header.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(12) })
@@ -453,11 +453,12 @@ class MainActivity : LocalizedActivity(), TextureView.SurfaceTextureListener {
         // Primary Edit actions are fixed in two rows; no horizontal swipe hides essential tools.
         val editScroll = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val editControls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        editControls.addView(actionButton(AppLanguage.text(R.string.message_ef1f98dae3), StudioIcon.SPLIT) { splitAtPlayhead() }, wrapButtonParams())
-        editControls.addView(actionButton(AppLanguage.text(R.string.message_2f1b3a4ea9), StudioIcon.TRIM_LEFT) { trimAtPlayhead(leftEdge = true) }, wrapButtonParams())
-        editControls.addView(actionButton(AppLanguage.text(R.string.message_0a1e880c02), StudioIcon.TRIM_RIGHT) { trimAtPlayhead(leftEdge = false) }, wrapButtonParams())
-        editControls.addView(actionButton(AppLanguage.text(R.string.message_1c025b7a2c), StudioIcon.DELETE) { deleteSelected(ripple = false) }, wrapButtonParams())
-        editControls.addView(actionButton(AppLanguage.text(R.string.message_895cdbe3da), StudioIcon.RIPPLE) { deleteSelected(ripple = true) }, wrapButtonParams())
+        // Each edit tool has its own colour and a visible caption, so the row is not a set of identical icons.
+        editControls.addView(toolAction(AppLanguage.text(R.string.message_ef1f98dae3), StudioIcon.SPLIT, TOOL_SPLIT) { splitAtPlayhead() }, wrapButtonParams())
+        editControls.addView(toolAction(AppLanguage.text(R.string.message_2f1b3a4ea9), StudioIcon.TRIM_LEFT, TOOL_TRIM) { trimAtPlayhead(leftEdge = true) }, wrapButtonParams())
+        editControls.addView(toolAction(AppLanguage.text(R.string.message_0a1e880c02), StudioIcon.TRIM_RIGHT, TOOL_TRIM) { trimAtPlayhead(leftEdge = false) }, wrapButtonParams())
+        editControls.addView(toolAction(AppLanguage.text(R.string.message_1c025b7a2c), StudioIcon.DELETE, TOOL_DELETE) { deleteSelected(ripple = false) }, wrapButtonParams())
+        editControls.addView(toolAction(AppLanguage.text(R.string.message_895cdbe3da), StudioIcon.RIPPLE, TOOL_RIPPLE) { deleteSelected(ripple = true) }, wrapButtonParams())
         root.addView(editScroll, matchWrap())
         workspacePanels.getOrPut("Edit") { mutableListOf() }.add(editScroll)
 
@@ -963,6 +964,9 @@ class MainActivity : LocalizedActivity(), TextureView.SurfaceTextureListener {
             else action()
         }
     }
+
+    private fun toolAction(label: String, icon: StudioIcon, tint: Int, action: () -> Unit): Button =
+        (actionButton(label, icon, action) as StudioButton).apply { caption = label; this.tint = tint }
 
     private fun wrapButtonParams() = LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -3578,6 +3582,11 @@ class MainActivity : LocalizedActivity(), TextureView.SurfaceTextureListener {
 
     companion object {
         internal const val EXTRA_LIBRARY_ID = "com.owncut.app.LIBRARY_PROJECT_ID"
+        // Tool colours (edit row). Fixed brand hues, not theme roles, so tools stay distinct in every theme.
+        private val TOOL_SPLIT = 0xFFFF9F0A.toInt()
+        private val TOOL_TRIM = 0xFF0A84FF.toInt()
+        private val TOOL_DELETE = 0xFFFF3B30.toInt()
+        private val TOOL_RIPPLE = 0xFFBF5AF2.toInt()
         private const val REQUEST_VIDEO = 4101
         private const val REQUEST_PROJECT_SAVE = 4102
         private const val REQUEST_PROJECT_OPEN = 4103

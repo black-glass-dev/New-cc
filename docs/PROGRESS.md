@@ -1646,3 +1646,20 @@ Phone export and playback: NOT run here.
   took `settings` after its trailing `readSource` lambda, so `ColorSourcePlanTest` (androidTest) no longer compiled.
   Fixed by moving `settings` before `readSource`. The Gradle log could not be downloaded (EOF), so this is the only
   error found by reading; Kotlin cannot be compiled in this sandbox.
+
+## UI refresh: Cinema Cut name, new light theme, home hero, tool colours, motion (local, pending CI)
+
+- App name is "Cinema Cut" (English) and "সিনেমা কাট" (Bengali). Editor title uses the app name.
+- New default theme "cinema": light surfaces, red accent, black hero card. Graphite, Midnight and Ember stay selectable.
+- Home: dark hero card with primary "New project" and secondary "Project file import"; recent projects in cards.
+- Edit row: each tool has its own colour and a visible caption (Split orange, Trim blue, Delete red, Ripple delete purple).
+- Motion (`Motion.kt`): press scale on buttons, staggered fade-and-rise for project cards. Standard ease curve, no bounce.
+  Animations are skipped when the system animator scale is 0.
+- Not done: the New Project screen from the reference screenshots (aspect ratio, resolution, frame rate, custom fields).
+  The engine has no canvas settings yet, so those controls would not change output. Needs a model change first.
+- Figma: the connected account was denied team access (`Invalid scope`), so no Figma file was read. Icons were not
+  taken from Figma; the existing stroke icons are used.
+
+Tests run here: `python3 tests/check_ui_resources.py` PASS (548 strings; all four theme contrasts including "cinema").
+Not run here: Kotlin compile and host tests (no JDK/kotlinc). Android build, lint and instrumentation: CI only.
+Phone look and motion: NOT run here.

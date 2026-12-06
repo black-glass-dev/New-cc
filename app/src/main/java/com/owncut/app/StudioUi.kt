@@ -16,6 +16,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 internal object StudioUi {
+    val THEMES = listOf("cinema", "graphite", "midnight", "ember")
     private var palettes: org.json.JSONObject? = null
     @Volatile private var current = emptyMap<String,Int>()
     fun initialize(context: Context) {
@@ -24,11 +25,11 @@ internal object StudioUi {
         current = palette.keys().asSequence().associateWith { Color.parseColor("#" + palette.getString(it)) }
     }
     fun theme(context: Context): String {
-        val value = context.getSharedPreferences("owncut_preferences", Context.MODE_PRIVATE).getString("theme", "graphite")
-        return if(value in listOf("graphite","midnight","ember")) value!! else "graphite"
+        val value = context.getSharedPreferences("owncut_preferences", Context.MODE_PRIVATE).getString("theme", "cinema")
+        return if(value in THEMES) value!! else "cinema"
     }
     fun select(context: Context, id: String) {
-        require(id in listOf("graphite","midnight","ember"))
+        require(id in THEMES)
         context.getSharedPreferences("owncut_preferences",Context.MODE_PRIVATE).edit().putString("theme",id).apply()
         initialize(context.applicationContext)
     }
@@ -71,11 +72,22 @@ internal enum class StudioIcon { HOME, EDIT, MEDIA, COLOR, FLOW, EXPORT, SPLIT, 
 internal class StudioButton @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : Button(context, attrs) {
     var icon = StudioIcon.INFO
         set(value) { field = value; invalidate() }
+    /** Tool colour: tints the glyph and a soft tile behind it, so each tool is recognisable at a glance. */
+    var tint: Int? = null
+        set(value) { field = value; invalidate() }
+    /** Short visible label under the glyph (tools row). Null keeps the compact icon-only button. */
+    var caption: String? = null
+        set(value) { field = value; requestLayout(); invalidate() }
+    private val captionPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = android.graphics.Paint.Align.CENTER
+    }
+    private val tile = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
     init {
         val size = StudioUi.dp(context, 52)
         minimumWidth = size; minimumHeight = size
         minWidth = size; minHeight = size
+        Motion.press(this)
         setPadding(0, 0, 0, 0)
         gravity = Gravity.CENTER
         stateListAnimator = null
@@ -90,8 +102,10 @@ internal class StudioButton @JvmOverloads constructor(context: Context, attrs: A
         invalidate()
     }
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val size = StudioUi.dp(context, 52)
-        setMeasuredDimension(resolveSize(size, widthMeasureSpec), resolveSize(size, heightMeasureSpec))
+        val captioned = caption != null
+        val width = StudioUi.dp(context, if (captioned) 68 else 52)
+        val height = StudioUi.dp(context, if (captioned) 60 else 52)
+        setMeasuredDimension(resolveSize(width, widthMeasureSpec), resolveSize(height, heightMeasureSpec))
     }
     private val reelMark by lazy { context.getDrawable(R.drawable.ic_reel_mark)?.mutate() }
     private fun drawReelMark(canvas: Canvas) {
@@ -102,12 +116,19 @@ internal class StudioButton @JvmOverloads constructor(context: Context, attrs: A
     }
     override fun onDraw(canvas: Canvas) {
         // View.draw already rendered the RippleDrawable; do not draw the text label.
+        val captioned = caption != null
+        val iconCenterY = if (captioned) StudioUi.dp(context, 22).toFloat() else height / 2f
+        val t = tint
+        if (t != null && isEnabled && !isSelected) {
+            tile.color = (t and 0x00FFFFFF) or 0x26000000
+            canvas.drawCircle(width / 2f, iconCenterY, StudioUi.dp(context, 18).toFloat(), tile)
+        }
         val save = canvas.save()
         val scale = StudioUi.dp(context, 24) / 24f
-        canvas.translate(width / 2f - 12f * scale, height / 2f - 12f * scale)
+        canvas.translate(width / 2f - 12f * scale, iconCenterY - 12f * scale)
         canvas.scale(scale, scale)
         ink.strokeWidth = 1.8f
-        ink.color = if (!isEnabled) StudioUi.muted else if (isSelected) StudioUi.accent else StudioUi.text
+        ink.color = if (!isEnabled) StudioUi.muted else if (isSelected) StudioUi.accent else (t ?: StudioUi.text)
         fun line(x: Float, y: Float, xx: Float, yy: Float) = canvas.drawLine(x,y,xx,yy,ink)
         fun path(vararg values: Float) { val p = Path(); p.moveTo(values[0], values[1]); for(i in 2 until values.size step 2) p.lineTo(values[i],values[i+1]); canvas.drawPath(p,ink) }
         fun box(l: Float,t: Float,r: Float,b: Float) = canvas.drawRoundRect(RectF(l,t,r,b),2f,2f,ink)
@@ -287,6 +308,13 @@ internal class StudioButton @JvmOverloads constructor(context: Context, attrs: A
             }
         }
         canvas.restoreToCount(save)
+        caption?.let { value ->
+            captionPaint.textSize = 10f * resources.displayMetrics.scaledDensity
+            captionPaint.color = if (isEnabled) StudioUi.text else StudioUi.muted
+            val fitted = android.text.TextUtils.ellipsize(value, captionPaint, width - StudioUi.dp(context, 4).toFloat(),
+                android.text.TextUtils.TruncateAt.END).toString()
+            canvas.drawText(fitted, width / 2f, height - StudioUi.dp(context, 6).toFloat(), captionPaint)
+        }
         if (isSelected || isFocused) {
             ink.color = StudioUi.accent; ink.strokeWidth = StudioUi.dp(context,1).toFloat()
             canvas.drawRoundRect(RectF(2f,2f,width-2f,height-2f),StudioUi.dp(context,12).toFloat(),StudioUi.dp(context,12).toFloat(),ink)

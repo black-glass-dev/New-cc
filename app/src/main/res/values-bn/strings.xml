@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Owncut</string>
+    <string name="app_name">সিনেমা কাট</string>
     <string name="action_pause" formatted="false">বিরতি</string>
     <string name="language" formatted="false">ভাষা</string>
     <string name="message_027434fe36" formatted="false">Project document খোলা হয়েছে</string>
@@ -563,4 +563,7 @@
     <string name="export_settings_start" formatted="false">এক্সপোর্ট শুরু</string>
     <string name="export_unfinished_title" formatted="false">আগের এক্সপোর্ট শেষ হয়নি</string>
     <string name="export_unfinished_message" formatted="false">আগের এক্সপোর্ট শেষ হওয়ার আগেই থেমে গেছে। শেষ যে ধাপ নথিভুক্ত হয়েছিল তা নিচে আছে। এই রিপোর্ট কপি করে ডেভেলপারকে পাঠান।</string>
+    <string name="theme_cinema" formatted="false">সিনেমা · হালকা / কালো</string>
+    <string name="home_hero_title" formatted="false">নতুন কাট শুরু করুন</string>
+    <string name="home_hero_body" formatted="false">নতুন প্রজেক্ট বানান, অথবা সংরক্ষিত প্রজেক্ট খুলুন।</string>
 </resources>

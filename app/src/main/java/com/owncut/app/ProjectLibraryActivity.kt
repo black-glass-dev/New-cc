@@ -57,7 +57,7 @@ class ProjectLibraryActivity : LocalizedActivity() {
 
     private fun renderLanguageChoice() {
         body.removeAllViews()
-        label("OWNCUT", 32f)
+        label(getString(R.string.app_name), 32f)
         label(AppLanguage.text(R.string.message_0d444672e0), 26f)
         label(AppLanguage.text(R.string.message_b4ce151ed6), 15f)
         for ((code, title) in listOf("en" to "English", "bn" to AppLanguage.text(R.string.message_a821f95ecf))) {
@@ -77,9 +77,9 @@ class ProjectLibraryActivity : LocalizedActivity() {
             }.show()
     }
     private fun showThemes() {
-        val ids = listOf("graphite","midnight","ember")
+        val ids = StudioUi.THEMES
         AlertDialog.Builder(this).setTitle(AppLanguage.text(R.string.appearance))
-            .setSingleChoiceItems(arrayOf(AppLanguage.text(R.string.theme_graphite),AppLanguage.text(R.string.theme_midnight),AppLanguage.text(R.string.theme_ember)),ids.indexOf(StudioUi.theme(this))) { dialog,index ->
+            .setSingleChoiceItems(ids.map { AppLanguage.text(when (it) { "cinema" -> R.string.theme_cinema; "midnight" -> R.string.theme_midnight; "ember" -> R.string.theme_ember; else -> R.string.theme_graphite }) }.toTypedArray(),ids.indexOf(StudioUi.theme(this))) { dialog,index ->
                 dialog.dismiss(); StudioUi.select(this,ids[index]); recreate()
             }.setNegativeButton(AppLanguage.text(R.string.message_ca21daf138),null).show()
     }
@@ -107,31 +107,30 @@ class ProjectLibraryActivity : LocalizedActivity() {
     private fun render() {
         body.removeAllViews()
         val heading = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
-        heading.addView(StudioUi.label(this, "OWNCUT", 28f).apply {
-            setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL))
+        heading.addView(StudioUi.label(this, getString(R.string.app_name), 30f).apply {
+            setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD))
         }, LinearLayout.LayoutParams(0, -2, 1f))
         heading.addView(StudioButton(this).apply { icon = StudioIcon.SETTINGS; text = AppLanguage.text(R.string.message_d10c8a8dd8); setOnClickListener { if (!busy) showPreferences() } }, LinearLayout.LayoutParams(dp(52), dp(52)))
-        heading.addView(StudioButton(this).apply { icon = StudioIcon.INFO; text = AppLanguage.text(R.string.message_e5c32c0cb4); setOnClickListener { showCapabilities() } },LinearLayout.LayoutParams(dp(52),dp(52)))
+        heading.addView(StudioButton(this).apply { icon = StudioIcon.INFO; text = AppLanguage.text(R.string.message_e5c32c0cb4); setOnClickListener { showCapabilities() } }, LinearLayout.LayoutParams(dp(52), dp(52)))
         body.addView(heading)
-        label(AppLanguage.text(R.string.message_f4693deac0), 28f)
-        label(AppLanguage.text(R.string.message_2cd5fdd10c), 15f)
-        button(AppLanguage.text(R.string.message_871c85ca8f), StudioIcon.PLUS) { askName(AppLanguage.text(R.string.message_871c85ca8f), "") { name ->
-            task(AppLanguage.text(R.string.message_521ec4f4e0)) { val project = library.create(name); ui { open(project) } }
-        } }
-        button(AppLanguage.text(R.string.message_5afa17a3d6), StudioIcon.IMPORT) {
-            if (!busy) {
-                @Suppress("DEPRECATION")
-                startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                    type = "*/*"; addCategory(Intent.CATEGORY_OPENABLE)
-                }, IMPORT)
-            }
-        }
+        body.addView(heroCard(), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
         status = label(if (busy) AppLanguage.text(R.string.message_8c5e3ee801) else AppLanguage.text(R.string.message_ef9732b90d, listing.projects.size), 13f)
         if (listing.projects.isEmpty()) label(AppLanguage.text(R.string.message_49396f3024), 16f)
-        if (listing.projects.isNotEmpty()) label(AppLanguage.text(R.string.recent_projects), 19f)
-        for (project in listing.projects) {
-            val card = StudioUi.card(this)
-            card.addView(StudioUi.label(this, project.name, 21f))
+        if (listing.projects.isNotEmpty()) {
+            body.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+                addView(StudioUi.label(this@ProjectLibraryActivity, AppLanguage.text(R.string.recent_projects), 20f).apply {
+                    setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD))
+                }, LinearLayout.LayoutParams(0, -2, 1f))
+            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(24) })
+        }
+        listing.projects.forEachIndexed { index, project ->
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = StudioUi.shape(this@ProjectLibraryActivity, StudioUi.surface, 20)
+                setPadding(dp(16), dp(14), dp(12), dp(10))
+            }
+            card.addView(StudioUi.label(this, project.name, 19f))
             val date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, AppLanguage.locale()).format(Date(project.updatedAt))
             card.addView(StudioUi.label(this, AppLanguage.text(R.string.message_6b104d83c9, date), 12f, true))
             if (project.recovery) card.addView(StudioUi.label(this, AppLanguage.text(R.string.message_4cebb485c3), 13f, true))
@@ -147,7 +146,8 @@ class ProjectLibraryActivity : LocalizedActivity() {
                 }
             } }, LinearLayout.LayoutParams(dp(52), dp(52)).apply { leftMargin = dp(8) })
             card.addView(row)
-            body.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+            body.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+            Motion.enter(card, index)
         }
         for(id in listing.repairable) button(AppLanguage.text(R.string.repair_catalog, id.take(8)),StudioIcon.RECOVER) {
             askName(AppLanguage.text(R.string.repair_catalog_title), "") { name ->
@@ -159,6 +159,49 @@ class ProjectLibraryActivity : LocalizedActivity() {
             }
         }
         listing.warnings.forEach { label(it, 12f) }
+    }
+
+    /** Dark hero card from the design reference: primary action first, secondary import below. */
+    private fun heroCard(): LinearLayout {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(HERO_BLACK); cornerRadius = dp(28).toFloat()
+            }
+            setPadding(dp(20), dp(20), dp(20), dp(20))
+        }
+        card.addView(TextView(this).apply {
+            text = AppLanguage.text(R.string.home_hero_title); textSize = 24f; setTextColor(0xFFFFFFFF.toInt())
+            setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD))
+        })
+        card.addView(TextView(this).apply {
+            text = AppLanguage.text(R.string.home_hero_body); textSize = 14f; setTextColor(0xFFA1A1A8.toInt())
+            setPadding(0, dp(4), 0, dp(18))
+        })
+        card.addView(heroButton(AppLanguage.text(R.string.message_871c85ca8f), HERO_RED) {
+            askName(AppLanguage.text(R.string.message_871c85ca8f), "") { name ->
+                task(AppLanguage.text(R.string.message_521ec4f4e0)) { val project = library.create(name); ui { open(project) } }
+            }
+        })
+        card.addView(heroButton(AppLanguage.text(R.string.message_5afa17a3d6), HERO_GREY) {
+            if (!busy) {
+                @Suppress("DEPRECATION")
+                startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    type = "*/*"; addCategory(Intent.CATEGORY_OPENABLE)
+                }, IMPORT)
+            }
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+        return card
+    }
+
+    private fun heroButton(text: String, color: Int, action: () -> Unit): TextView = TextView(this).apply {
+        this.text = text; textSize = 17f; setTextColor(0xFFFFFFFF.toInt()); gravity = android.view.Gravity.CENTER
+        setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL))
+        background = android.graphics.drawable.GradientDrawable().apply { setColor(color); cornerRadius = dp(16).toFloat() }
+        minHeight = dp(56); isClickable = true; isFocusable = true
+        contentDescription = text
+        Motion.press(this)
+        setOnClickListener { if (!busy) action() }
     }
     private fun showCapabilities() {
             AlertDialog.Builder(this).setTitle(AppLanguage.text(R.string.message_c82ca42c8d))
@@ -227,5 +270,10 @@ class ProjectLibraryActivity : LocalizedActivity() {
     }
     override fun onDestroy() { languageDialog?.dismiss(); worker.shutdown(); super.onDestroy() }
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
-    companion object { private const val IMPORT = 5201 }
+    companion object {
+        private const val IMPORT = 5201
+        private val HERO_BLACK = 0xFF1C1C1E.toInt()
+        private val HERO_RED = 0xFFD62F26.toInt()
+        private val HERO_GREY = 0xFF2C2C2E.toInt()
+    }
 }
