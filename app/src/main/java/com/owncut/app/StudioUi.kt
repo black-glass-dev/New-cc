@@ -78,7 +78,7 @@ internal class StudioButton @JvmOverloads constructor(context: Context, attrs: A
     /** Short visible label under the glyph (tools row). Null keeps the compact icon-only button. */
     var caption: String? = null
         set(value) { field = value; requestLayout(); invalidate() }
-    private val captionPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+    private val captionPaint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = android.graphics.Paint.Align.CENTER
     }
     private val tile = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
