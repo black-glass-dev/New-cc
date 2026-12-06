@@ -40,12 +40,12 @@ def verify(apk, signer, version, revision):
     if not re.fullmatch(r'[0-9a-f]{40}', revision):
         raise ValueError('An exact source revision is required')
     file = Path(apk)
-    with zipfile.ZipFile(file) as archive:
-        if archive.testzip() is not None:
-            raise ValueError('APK zip is corrupt (CRC error)')
     result = subprocess.run([signer, 'verify', '--verbose', '--print-certs', apk],
                             check=True, text=True, capture_output=True)
     certificates = result.stdout
+    with zipfile.ZipFile(file) as archive:
+        if archive.testzip() is not None:
+            raise ValueError('APK zip is corrupt (CRC error)')
     matches = re.findall(r'Signer #\d+ certificate SHA-256 digest: ([0-9a-fA-F]{64})\b', certificates)
     if len(matches) != 1:
         raise ValueError('Exactly one verified APK signer is required')

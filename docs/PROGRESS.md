@@ -1671,5 +1671,5 @@ Phone look and motion: NOT run here.
   Scheme v2, verifies the zip CRCs, requires minSdk 26 or lower, and prints the schemes, ABIs and SHA-256 as check notices.
 - Root cause on the phone is NOT established. The sandbox cannot download the release asset (release host not allowed) and
   has no Android build-tools for a local install test.
-- Tests run here: `python3 tests/test_verify_fresh_install.py` PASS (4 parser tests). `check_ui_resources.py` not re-run for this change.
+- Host tests run here, all PASS: `check_ui_resources.py`, `test_patch_metadata.py`, `test_fresh_install.py` (8), `test_signing_preflight.py`, `test_install_over_guard.py`, `scripts/progress.py`, `test_verify_fresh_install.py` (4), and `make test`. The earlier CI failure (`test_fresh_install.py` mock) was fixed in this commit.
 - Phone install and Figma: NOT run here.

@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+import zipfile
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,9 +21,14 @@ class FreshInstallTest(unittest.TestCase):
                    actual=1234, revision='a'*40, debug=True, success=False):
         with tempfile.TemporaryDirectory() as folder:
             apk = Path(folder)/'candidate.apk'
-            apk.write_bytes(b'mock-not-an-apk')
-            results = [subprocess.CompletedProcess([], 0, 'Signer #1 certificate SHA-256 digest: '+cert),
-                       subprocess.CompletedProcess([], 0, f"package: name='{package}' versionCode='{actual}'\n"+
+            with zipfile.ZipFile(apk, 'w') as archive:
+                archive.writestr('AndroidManifest.xml', 'mock')
+            signing = ('Verified using v1 scheme (JAR signing): false\n'
+                       'Verified using v2 scheme (APK Signature Scheme v2): true\n'
+                       'Verified using v3 scheme (APK Signature Scheme v3): false\n'
+                       'Signer #1 certificate SHA-256 digest: '+cert)
+            results = [subprocess.CompletedProcess([], 0, signing),
+                       subprocess.CompletedProcess([], 0, f"package: name='{package}' versionCode='{actual}'\nsdkVersion:'26'\n"+
                                                    ('application-debuggable' if debug else ''))]
             with patch.object(fresh.subprocess, 'run', side_effect=results), contextlib.redirect_stdout(io.StringIO()):
                 if success:
