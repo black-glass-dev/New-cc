@@ -60,8 +60,10 @@ def verify(apk, signer, version, revision):
         raise ValueError('Fresh-install APK package/version mismatch')
     if not info['debuggable']:
         raise ValueError('This publishing route is restricted to debug test APKs')
-    if info['min_sdk'] is None or info['min_sdk'] > 26:
-        raise ValueError('minSdk must be 26 or lower for supported phones')
+    if info['min_sdk'] is None:
+        raise ValueError('aapt2 output has no sdkVersion line; cannot confirm the phone SDK range')
+    if info['min_sdk'] > 26:
+        raise ValueError(f"minSdk must be 26 or lower for supported phones (observed {info['min_sdk']})")
     metadata = dict(packageName=info['package'], versionCode=int(version), sourceRevision=revision,
                     apkSha256=hashlib.sha256(file.read_bytes()).hexdigest(),
                     apkBytes=file.stat().st_size,

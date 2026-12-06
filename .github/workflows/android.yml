@@ -269,7 +269,12 @@ jobs:
           # Diagnostics first, so a failure is visible in the check annotations even without the raw log.
           bt="$ANDROID_HOME/build-tools/36.0.0"
           "$bt/apksigner" verify --verbose --print-certs "$apk" 2>&1 | head -40 | sed 's/^/::notice::apksigner: /' || true
-          "$bt/aapt2" dump badging "$apk" 2>&1 | head -12 | sed 's/^/::notice::aapt2: /' || true
+          {
+            echo '### Fresh-install APK diagnostics'
+            echo '```'
+            "$bt/aapt2" dump badging "$apk" 2>&1 | head -40
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY" || true
           set +e
           python3 scripts/verify_fresh_install.py "$apk" "$bt/apksigner" "$OWNCUT_VERSION_CODE" "$GITHUB_SHA" > "$RUNNER_TEMP/verify-fresh.out" 2> "$RUNNER_TEMP/verify-fresh.err"
           verify_rc=$?
