@@ -15,7 +15,7 @@ Verified using v4 scheme (APK Signature Scheme v4): false
 Signer #1 certificate SHA-256 digest: 9f2b6c1e7a4d8e0f1b2c3d4e5f60718293a4b5c6d7e8f90123456789abcdef01
 """
 BADGING = """package: name='com.owncut.app' versionCode='1208' versionName='0.2.1208' compileSdkVersion='36'
-sdkVersion:'26'
+minSdkVersion:'26'
 targetSdkVersion:'36'
 application-debuggable
 native-code: 'arm64-v8a' 'x86_64'
@@ -35,6 +35,14 @@ def test_badging_identity_and_abis():
     info = verify.parse_badging(BADGING)
     assert info == {'package': 'com.owncut.app', 'version_code': 1208, 'min_sdk': 26, 'target_sdk': 36,
                     'abis': ['arm64-v8a', 'x86_64'], 'debuggable': True}
+
+
+def test_real_aapt2_minsdk_line_is_read():
+    # Exact aapt2 lines from CI run 47674219293: aapt2 prints minSdkVersion, not sdkVersion.
+    real = ("package: name='com.owncut.app' versionCode='1220' versionName='0.2.1220' platformBuildVersionName='16'\n"
+            "minSdkVersion:'26'\ntargetSdkVersion:'36'\napplication-debuggable\n")
+    info = verify.parse_badging(real)
+    assert info['min_sdk'] == 26 and info['target_sdk'] == 36 and info['version_code'] == 1220
 
 
 def test_badging_without_debug_flag():

@@ -28,7 +28,7 @@ class FreshInstallTest(unittest.TestCase):
                        'Verified using v3 scheme (APK Signature Scheme v3): false\n'
                        'Signer #1 certificate SHA-256 digest: '+cert)
             results = [subprocess.CompletedProcess([], 0, signing),
-                       subprocess.CompletedProcess([], 0, f"package: name='{package}' versionCode='{actual}'\nsdkVersion:'26'\n"+
+                       subprocess.CompletedProcess([], 0, f"package: name='{package}' versionCode='{actual}'\nminSdkVersion:'26'\n"+
                                                    ('application-debuggable' if debug else ''))]
             with patch.object(fresh.subprocess, 'run', side_effect=results), contextlib.redirect_stdout(io.StringIO()):
                 if success:

@@ -21,7 +21,7 @@ def parse_signing(text):
 def parse_badging(text):
     """Package identity, SDK range and native ABIs from aapt2 dump badging."""
     identity = re.search(r"package: name='([^']+)' versionCode='(\d+)'", text)
-    min_sdk = re.search(r"sdkVersion:'(\d+)'", text)
+    min_sdk = re.search(r"^minSdkVersion:'(\d+)'", text, re.MULTILINE)
     target_sdk = re.search(r"targetSdkVersion:'(\d+)'", text)
     native = re.search(r"native-code: (.+)", text)
     return dict(
