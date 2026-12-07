@@ -566,4 +566,49 @@
     <string name="theme_cinema" formatted="false">Cinema · light / black</string>
     <string name="home_hero_title" formatted="false">Start a new cut</string>
     <string name="home_hero_body" formatted="false">Create a project, or open one you saved.</string>
+    <string name="newproject_title">New Project</string>
+    <string name="newproject_name">Project name</string>
+    <string name="newproject_default_name">Untitled</string>
+    <string name="newproject_section_aspect">Aspect ratio</string>
+    <string name="newproject_section_aspect_hint">Canvas shape</string>
+    <string name="newproject_section_resolution">Resolution</string>
+    <string name="newproject_section_resolution_hint">Pixel size</string>
+    <string name="newproject_section_fps">Frame rate</string>
+    <string name="newproject_section_fps_hint">Frames per second</string>
+    <string name="newproject_custom">Custom</string>
+    <string name="newproject_custom_aspect_sub">Set your own aspect ratio</string>
+    <string name="newproject_custom_res_sub">Set your own resolution</string>
+    <string name="newproject_custom_fps_sub">Set your own frame rate</string>
+    <string name="newproject_width">Width</string>
+    <string name="newproject_height">Height</string>
+    <string name="newproject_fps_value">Frames per second</string>
+    <string name="newproject_cancel">Cancel</string>
+    <string name="newproject_create">Create Project</string>
+    <string name="newproject_error_name">Enter a name of up to 80 characters.</string>
+    <string name="newproject_error_size">Resolution must be even, from 2 to 16,384 px.</string>
+    <string name="newproject_error_fps">Enter a frame rate from 1 to 240 fps.</string>
+    <string name="newproject_error_aspect">Enter a positive width and height.</string>
+    <string name="newproject_ar_widescreen">Widescreen</string>
+    <string name="newproject_ar_vertical">Vertical</string>
+    <string name="newproject_ar_square">Square</string>
+    <string name="newproject_ar_social">Social Portrait</string>
+    <string name="newproject_ar_medium">Medium format</string>
+    <string name="newproject_ar_film35">35mm film</string>
+    <string name="newproject_ar_standard">Standard TV</string>
+    <string name="newproject_ar_ultrawide">Ultra Wide</string>
+    <string name="newproject_ar_cinematic">Cinematic</string>
+    <string name="newproject_ar_scope">Cinema Scope</string>
+    <string name="newproject_res_hd">HD</string>
+    <string name="newproject_res_fhd">Full HD</string>
+    <string name="newproject_res_qhd">QHD</string>
+    <string name="newproject_res_4k">4K UHD</string>
+    <string name="newproject_fps_film">Film</string>
+    <string name="newproject_fps_cinematic">Cinematic</string>
+    <string name="newproject_fps_pal">PAL</string>
+    <string name="newproject_fps_ntsc">NTSC</string>
+    <string name="newproject_fps_standard">Standard</string>
+    <string name="newproject_fps_smooth">Smooth</string>
+    <string name="newproject_fps_ntsc_hd">NTSC HD</string>
+    <string name="newproject_fps_action">Action</string>
+    <string name="newproject_fps_slowmo">Slow-motion</string>
 </resources>

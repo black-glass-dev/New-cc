@@ -18,6 +18,24 @@ class ProjectLibraryTest {
         while (System.currentTimeMillis() < deadline) { if (condition()) return; Thread.sleep(50) }
         fail("Timed out waiting for project operation")
     }
+    @Test fun newProjectCanvasPersistsRenamesAndRejectsInvalidSizes() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val dir = File(context.cacheDir, "canvas-test-${UUID.randomUUID()}").apply { mkdirs() }
+        try {
+            val library = ProjectLibrary(dir)
+            val canvas = ProjectCanvas(1920, 1080, 23.976, "16:9")
+            val created = library.create("Canvas", null, canvas)
+            assertEquals(canvas, library.read(created.id).canvas)
+            assertEquals(canvas, library.rename(created.id, "Renamed").canvas)
+            assertEquals("1920×1080 · 23.976 fps", canvas.label())
+            assertEquals("3840×2160 · 24 fps", ProjectCanvas(3840, 2160, 24.0, "16:9").label())
+            for (bad in listOf(ProjectCanvas(1921, 1080, 24.0, "16:9"), ProjectCanvas(1920, 1080, 0.5, "16:9"), ProjectCanvas(0, 1080, 24.0, "16:9"))) {
+                try { library.create("Bad", null, bad); fail("Invalid canvas accepted: $bad") } catch (_: IllegalArgumentException) { }
+            }
+            assertEquals(1, library.list().projects.size)
+        } finally { dir.deleteRecursively() }
+    }
+
     @Test fun catalogIsIsolatedBoundedAndLegacyMigrationIsNonDestructive() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val dir = File(context.cacheDir, "library-test-${UUID.randomUUID()}").apply { mkdirs() }

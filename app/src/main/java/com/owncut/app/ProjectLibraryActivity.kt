@@ -132,7 +132,8 @@ class ProjectLibraryActivity : LocalizedActivity() {
             }
             card.addView(StudioUi.label(this, project.name, 19f))
             val date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, AppLanguage.locale()).format(Date(project.updatedAt))
-            card.addView(StudioUi.label(this, AppLanguage.text(R.string.message_6b104d83c9, date), 12f, true))
+            val details = project.canvas?.let { "${it.label()} · $date" } ?: date
+            card.addView(StudioUi.label(this, AppLanguage.text(R.string.message_6b104d83c9, details), 12f, true))
             if (project.recovery) card.addView(StudioUi.label(this, AppLanguage.text(R.string.message_4cebb485c3), 13f, true))
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.END }
             row.addView(StudioButton(this).apply { icon = StudioIcon.OPEN; text = AppLanguage.text(R.string.message_79e2cae0eb, project.name); setOnClickListener { if (!busy) open(project) } }, LinearLayout.LayoutParams(dp(52), dp(52)))
@@ -179,9 +180,7 @@ class ProjectLibraryActivity : LocalizedActivity() {
             setPadding(0, dp(4), 0, dp(18))
         })
         card.addView(heroButton(AppLanguage.text(R.string.message_871c85ca8f), HERO_RED) {
-            askName(AppLanguage.text(R.string.message_871c85ca8f), "") { name ->
-                task(AppLanguage.text(R.string.message_521ec4f4e0)) { val project = library.create(name); ui { open(project) } }
-            }
+            if (!busy) startActivity(Intent(this, NewProjectActivity::class.java))
         })
         card.addView(heroButton(AppLanguage.text(R.string.message_5afa17a3d6), HERO_GREY) {
             if (!busy) {
