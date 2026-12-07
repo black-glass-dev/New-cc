@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">সিনেমা কাট</string>
+    <string name="app_name">Cinema Cut</string>
     <string name="action_pause" formatted="false">বিরতি</string>
     <string name="language" formatted="false">ভাষা</string>
     <string name="message_027434fe36" formatted="false">Project document খোলা হয়েছে</string>
@@ -85,7 +85,7 @@
     <string name="message_46d696486d" formatted="false">Project save সম্পন্ন</string>
     <string name="message_471b94d402" formatted="false">আবার করুন</string>
     <string name="message_485965e2a5" formatted="false">Render সম্পন্ন · MP4 যাচাই হচ্ছে…</string>
-    <string name="message_48a2f4125e" formatted="false">Export সম্পন্ন · Gallery / Movies/Owncut-এ সংরক্ষিত</string>
+    <string name="message_48a2f4125e" formatted="false">Export সম্পন্ন · Gallery / Movies/Cinema Cut-এ সংরক্ষিত</string>
     <string name="message_493010d9f8" formatted="false">Render সময়সীমা শেষ; আবার চেষ্টা করুন</string>
     <string name="message_49396f3024" formatted="false">এখনো project নেই। নতুন project তৈরি করুন অথবা আগের .owncut file import করুন।</string>
     <string name="message_4983402399" formatted="false">তৈরি MP4-র duration পড়া যাচ্ছে না</string>
@@ -172,7 +172,7 @@
     <string name="message_ac16e106a4" formatted="false">Clip-এর source duration timeline-এর কাছাকাছি frame boundary-তে round হয় না; trim range যাচাই করুন</string>
     <string name="message_aef7617ee6">Preview চালু হয়নি: %1$s</string>
     <string name="message_b0ed78beaa" formatted="false">আগের workspace</string>
-    <string name="message_b266d68863">Owncut চালু হতে পারেনি। এই পর্দার screenshot পাঠান।\n\n%1$s: %2$s\n\n%3$s</string>
+    <string name="message_b266d68863">Cinema Cut চালু হতে পারেনি। এই পর্দার screenshot পাঠান।\n\n%1$s: %2$s\n\n%3$s</string>
     <string name="message_b3e7f770ff" formatted="false">Preview surface পুনরায় যুক্ত করা যায়নি; clip আবার নির্বাচন করুন।</string>
     <string name="message_b4c2e22ddc" formatted="false">সমর্থিত SDR ভিডিও নির্বাচন করে আবার চেষ্টা করুন।</string>
     <string name="message_b4ce151ed6" formatted="false">You can change this later in Settings.\nপরে সেটিংস থেকে বদলাতে পারবেন।</string>
@@ -194,7 +194,7 @@
     <string name="message_c3dbf41a1e" formatted="false">অনুসরণ: বন্ধ</string>
     <string name="message_c5cffea976" formatted="false">বাতিল হচ্ছে…</string>
     <string name="message_c684969e0e" formatted="false">Project name (১–৮০ অক্ষর)</string>
-    <string name="message_c82ca42c8d" formatted="false">Owncut ওয়ার্কস্পেস</string>
+    <string name="message_c82ca42c8d" formatted="false">Cinema Cut ওয়ার্কস্পেস</string>
     <string name="message_ca21daf138" formatted="false">বাতিল</string>
     <string name="message_ca488e2680">খোলা যায়নি: %1$s। Original file বদলানো হয়নি।</string>
     <string name="message_cb75968fda" formatted="false">Clip-এর শুরুতে নির্ভরযোগ্য video keyframe পাওয়া যায়নি</string>
@@ -243,7 +243,7 @@
     <string name="message_fac2a9f7ec" formatted="false">তৈরি MP4-তে audio timestamp সঠিক নয়</string>
     <string name="message_fbb1b3c9d7" formatted="false">Gallery-তে output তৈরি করা যায়নি</string>
     <string name="message_fc80eb0ad5" formatted="false">Autosave recover করবেন?</string>
-    <string name="message_fd76f9371a" formatted="false">Deliver · H.264/AAC · 720-high SDR\nএকটি sequential video track। Gap বাদ দিতে আপনার সম্মতি লাগে। Android 10+ এ Movies/Owncut Gallery-তে save হয়।</string>
+    <string name="message_fd76f9371a" formatted="false">Deliver · H.264/AAC · 720-high SDR\nএকটি sequential video track। Gap বাদ দিতে আপনার সম্মতি লাগে। Android 10+ এ Movies/Cinema Cut Gallery-তে save হয়।</string>
     <string name="message_fea64f9a12" formatted="false">ডিকোডার ত্রুটি</string>
     <string name="message_ff3186302b">Autosave recover ব্যর্থ: %1$s</string>
     <string name="page_deliver" formatted="false">এক্সপোর্ট</string>

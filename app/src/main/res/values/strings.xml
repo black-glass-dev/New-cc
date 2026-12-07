@@ -85,7 +85,7 @@
     <string name="message_46d696486d" formatted="false">Project saved</string>
     <string name="message_471b94d402" formatted="false">Redo</string>
     <string name="message_485965e2a5" formatted="false">Render complete · validating MP4…</string>
-    <string name="message_48a2f4125e" formatted="false">Export complete · saved to Gallery / Movies/Owncut</string>
+    <string name="message_48a2f4125e" formatted="false">Export complete · saved to Gallery / Movies/Cinema Cut</string>
     <string name="message_493010d9f8" formatted="false">Render timed out; try again</string>
     <string name="message_49396f3024" formatted="false">No projects yet. Create a project or import an existing .owncut file.</string>
     <string name="message_4983402399" formatted="false">Could not read the output MP4 duration</string>
@@ -172,7 +172,7 @@
     <string name="message_ac16e106a4" formatted="false">The source duration does not round to a nearby timeline frame boundary; check the trim range</string>
     <string name="message_aef7617ee6">Could not start preview: %1$s</string>
     <string name="message_b0ed78beaa" formatted="false">Previous workspace</string>
-    <string name="message_b266d68863">Owncut could not start. Please share a screenshot of this screen.\n\n%1$s: %2$s\n\n%3$s</string>
+    <string name="message_b266d68863">Cinema Cut could not start. Please share a screenshot of this screen.\n\n%1$s: %2$s\n\n%3$s</string>
     <string name="message_b3e7f770ff" formatted="false">Could not reattach the preview surface; select the clip again.</string>
     <string name="message_b4c2e22ddc" formatted="false">Select a supported SDR video and try again.</string>
     <string name="message_b4ce151ed6" formatted="false">You can change this later in Settings.\nপরে সেটিংস থেকে বদলাতে পারবেন।</string>
@@ -194,7 +194,7 @@
     <string name="message_c3dbf41a1e" formatted="false">Follow playhead: off</string>
     <string name="message_c5cffea976" formatted="false">Cancelling…</string>
     <string name="message_c684969e0e" formatted="false">Project name (1–80 characters)</string>
-    <string name="message_c82ca42c8d" formatted="false">Owncut workspace</string>
+    <string name="message_c82ca42c8d" formatted="false">Cinema Cut workspace</string>
     <string name="message_ca21daf138" formatted="false">Cancel</string>
     <string name="message_ca488e2680">Could not open: %1$s. The original file was not changed.</string>
     <string name="message_cb75968fda" formatted="false">Could not find a reliable video keyframe at the clip start</string>
@@ -243,7 +243,7 @@
     <string name="message_fac2a9f7ec" formatted="false">The output MP4 audio timestamps are invalid</string>
     <string name="message_fbb1b3c9d7" formatted="false">Could not create the Gallery output</string>
     <string name="message_fc80eb0ad5" formatted="false">Recover autosave?</string>
-    <string name="message_fd76f9371a" formatted="false">Deliver · H.264/AAC · 720-high SDR\nOne sequential video track. Removing gaps needs your approval. On Android 10+, output is saved to Movies/Owncut in Gallery.</string>
+    <string name="message_fd76f9371a" formatted="false">Deliver · H.264/AAC · 720-high SDR\nOne sequential video track. Removing gaps needs your approval. On Android 10+, output is saved to Movies/Cinema Cut in Gallery.</string>
     <string name="message_fea64f9a12" formatted="false">decoder error</string>
     <string name="message_ff3186302b">Could not recover autosave: %1$s</string>
     <string name="page_deliver" formatted="false">Deliver</string>

@@ -320,7 +320,7 @@ class MainActivity : LocalizedActivity(), TextureView.SurfaceTextureListener {
     override fun onBackPressed() { returnToLibrary() }
 
     private fun showStartupFailure(error: Throwable) {
-        android.util.Log.e("OwncutStartup", "Owncut could not create its initial workspace", error)
+        android.util.Log.e("OwncutStartup", "Cinema Cut could not create its initial workspace", error)
         try { engine?.close() } catch (_: Throwable) { }
         engine = null
         if (::preview.isInitialized) preview.surfaceTextureListener = null
@@ -2456,7 +2456,7 @@ class MainActivity : LocalizedActivity(), TextureView.SurfaceTextureListener {
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = ExportVideoFormat.publishMime(format)
-            putExtra(Intent.EXTRA_TITLE, "Owncut-edited.${ExportVideoFormat.container(format)}")
+            putExtra(Intent.EXTRA_TITLE, "Cinema Cut-edited.${ExportVideoFormat.container(format)}")
         }
         startActivityForResult(intent, REQUEST_EXPORT_VIDEO)
     }
@@ -2487,7 +2487,7 @@ class MainActivity : LocalizedActivity(), TextureView.SurfaceTextureListener {
             else TimelineRemuxExporter.makePlan(primaryClips)
         } catch (error: Exception) {
             showError(error)
-            showExportFailureDetails("Owncut ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) revision=${BuildConfig.PREVIEW_REVISION}\n" +
+            showExportFailureDetails("Cinema Cut ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) revision=${BuildConfig.PREVIEW_REVISION}\n" +
                 ExportFailureReport.details(error,ExportFailureReport.Stage.PREPARING,exportClips.size,
                     exportClips.count { it.gradeActive },engine?.richState()?.outputHeight ?: TimelineRenderExporter.OUTPUT_HEIGHT),
                 if(route==ExportRoute.SHIPPING && destination==null && Build.VERSION.SDK_INT>=29 &&
@@ -2522,7 +2522,7 @@ class MainActivity : LocalizedActivity(), TextureView.SurfaceTextureListener {
         statusText.text = AppLanguage.text(R.string.message_d7e376c6eb)
         val codecMime = ExportVideoFormat.encoderMime(videoFormat)
         exportExecutor.execute {
-            ExportBreadcrumb.begin(this@MainActivity, "Owncut ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) " +
+            ExportBreadcrumb.begin(this@MainActivity, "Cinema Cut ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) " +
                 "revision=${BuildConfig.PREVIEW_REVISION} route=${route.name} format=$videoFormat " +
                 "resolution=${settings.resolution.name} quality=${settings.quality.name} " +
                 "customMbps=${settings.customMbps ?: "auto"} profile=${settings.profile.name} clips=${plan.clips.size}")
@@ -2660,7 +2660,7 @@ class MainActivity : LocalizedActivity(), TextureView.SurfaceTextureListener {
                 // Errors (for example UnsatisfiedLinkError from the native encoder) must also end as a report,
                 // not kill the process: an uncaught Error on this worker thread closes the app.
                 val cleaned = destination == null || deleteFailedExportDocument(destination)
-                failureReport="Owncut ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) revision=${BuildConfig.PREVIEW_REVISION} route=${route.name}\n" +
+                failureReport="Cinema Cut ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) revision=${BuildConfig.PREVIEW_REVISION} route=${route.name}\n" +
                     ExportFailureReport.details(error,failureStage,plan.clips.size,
                         plan.clips.count { it.gradeActive },failureOutputHeight)
                 resultMessage = AppLanguage.text(R.string.message_38516603a3, error.message ?: error.javaClass.simpleName) +
