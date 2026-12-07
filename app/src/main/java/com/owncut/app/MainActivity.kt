@@ -242,7 +242,7 @@ class MainActivity : LocalizedActivity(), TextureView.SurfaceTextureListener {
         metadataExecutor.execute {
             try {
                 val name = ProjectLibrary(filesDir).read(id).name
-                mainHandler.post { if (!isDestroyed) { projectName = name; projectTitle?.text = "${name} · ${pageLabel(workspacePage)}" } }
+                mainHandler.post { if (!isDestroyed) { projectName = name; projectTitle?.text = name } }
             } catch (_: Exception) { /* Native retained session stays usable even if catalog metadata is damaged. */ }
         }
     }
@@ -262,7 +262,7 @@ class MainActivity : LocalizedActivity(), TextureView.SurfaceTextureListener {
                 library.touch(id)
                 mainHandler.post {
                     if (!isDestroyed) {
-                        projectName = record.name; projectTitle?.text = "${projectName} · ${pageLabel(workspacePage)}"
+                        projectName = record.name; projectTitle?.text = projectName
                         projectIoBusy = false; projectIoOperation = null
                         updateEngineStatus(); showFirstClip(session)
                         statusText.text = if (record.recovery)
@@ -359,10 +359,18 @@ class MainActivity : LocalizedActivity(), TextureView.SurfaceTextureListener {
             gravity = Gravity.CENTER_VERTICAL
         }
         projectTitle = title
-        title.text = "${getString(R.string.app_name)} · ${projectName}"
+        title.text = projectName
+        title.textSize = 20f
+        // Same kicker as the reference design: small red brand line above the project name.
+        val titleColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        titleColumn.addView(TextView(this).apply {
+            text = getString(R.string.app_name).uppercase(); textSize = 11f; letterSpacing = 0.12f
+            setTextColor(StudioUi.accent); setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL))
+        })
+        titleColumn.addView(title, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         header.addView(actionButton(AppLanguage.text(R.string.message_e8a5c38200), StudioIcon.HOME) { returnToLibrary() }, LinearLayout.LayoutParams(dp(52), dp(52)))
-        header.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(12) })
+        header.addView(titleColumn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(12) })
         root.addView(header, matchWrap())
         val navigation = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         for (page in listOf("Edit", "Media", "Color", "Flow", "Deliver")) {
@@ -459,7 +467,9 @@ class MainActivity : LocalizedActivity(), TextureView.SurfaceTextureListener {
         editControls.addView(toolAction(AppLanguage.text(R.string.message_0a1e880c02), StudioIcon.TRIM_RIGHT, TOOL_TRIM) { trimAtPlayhead(leftEdge = false) }, wrapButtonParams())
         editControls.addView(toolAction(AppLanguage.text(R.string.message_1c025b7a2c), StudioIcon.DELETE, TOOL_DELETE) { deleteSelected(ripple = false) }, wrapButtonParams())
         editControls.addView(toolAction(AppLanguage.text(R.string.message_895cdbe3da), StudioIcon.RIPPLE, TOOL_RIPPLE) { deleteSelected(ripple = true) }, wrapButtonParams())
-        root.addView(editScroll, matchWrap())
+        // Dark rounded tool pill, matching the reference bottom toolbar. Captions stay visible on every tool.
+        editScroll.background = StudioUi.shape(this, 0xFF1C1C22.toInt(), 22)
+        editScroll.setPadding(dp(6), dp(6), dp(6), dp(6))
         workspacePanels.getOrPut("Edit") { mutableListOf() }.add(editScroll)
 
         val projectControls = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
@@ -953,7 +963,7 @@ class MainActivity : LocalizedActivity(), TextureView.SurfaceTextureListener {
         for ((key, views) in workspacePanels) for (view in views)
             view.visibility = if (key == page) android.view.View.VISIBLE else android.view.View.GONE
         if (::statusText.isInitialized) statusText.visibility = if(page == "Edit" || page == "Flow") android.view.View.GONE else android.view.View.VISIBLE
-        projectTitle?.text = "${projectName} · ${pageLabel(page)}"
+        projectTitle?.text = projectName
     }
 
     private fun actionButton(label: String, icon: StudioIcon = StudioIcon.INFO, action: () -> Unit): Button = StudioButton(this).apply {

@@ -1683,3 +1683,9 @@ Phone look and motion: NOT run here.
 - Limitation: the editor still derives its canvas from the clips; the chosen canvas does not yet drive the timeline or export.
 - Tests run here: `check_ui_resources.py` (593 strings, parity and contrast) and the host scripts listed above. Kotlin/Android compile, `ProjectLibraryTest.newProjectCanvasPersistsRenamesAndRejectsInvalidSizes`, and the device UI were NOT run in this sandbox (no JDK or Android SDK); CI is the first compile.
 - Not done from the screenshots: editor/timeline redesign (toolbar, clip handles, Timeline/Color tabs), transform overlay (rotate/flip), colour grading panel matching the reference, per-tool icons.
+
+## Editor header and tool pill (screenshot-driven, this branch)
+- Editor header now shows the red brand kicker "CINEMA CUT" above the project name (was "name · page").
+- Edit tool row sits on a dark rounded pill, as in the reference toolbar. Tool colours and captions unchanged.
+- Not done: Import/Export header buttons, Timeline/Color bottom tabs, clip trim handles, Split+Freeze tool, zoom controls in the reference layout, transform overlay, colour grading panel.
+- Tests run here: `check_ui_resources.py`. Kotlin compile and device UI not run in this sandbox; CI is the first compile.
