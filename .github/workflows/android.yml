@@ -35,6 +35,7 @@ jobs:
       - name: Verify bilingual resources and UI palette
         run: |
           python3 tests/check_ui_resources.py
+          python3 tests/test_workspace_pages.py
           python3 tests/test_patch_metadata.py
           python3 tests/test_fresh_install.py
           python3 tests/test_signing_preflight.py
@@ -259,7 +260,7 @@ jobs:
           echo "APK release: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${tag}" >> "$GITHUB_STEP_SUMMARY"
       # Explicit one-batch owner consent; never a PR artifact or an implicit patch fallback.
       - name: Publish explicitly requested fresh-install debug APK
-        if: success() && steps.signing.outputs.ready == 'false' && github.event_name == 'push' && github.ref == 'refs/heads/arena/6e511b63-new-cc' && contains(github.event.head_commit.message, '[fresh-install-apk]')
+        if: success() && steps.signing.outputs.ready == 'false' && github.event_name == 'push' && (github.ref == 'refs/heads/arena/6e511b63-new-cc' || github.ref == 'refs/heads/arena/30f9353e-new-cc') && contains(github.event.head_commit.message, '[fresh-install-apk]')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

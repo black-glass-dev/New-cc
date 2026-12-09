@@ -614,5 +614,17 @@
     <string name="page_audio" formatted="false">Audio</string>
     <string name="page_export" formatted="false">Export</string>
     <string name="inspector_open">Inspector</string>
-    <string name="inspector_menu_hint">Select a clip, then choose a tool. The panel opens at the bottom of the screen.</string>
+    <string name="inspector_menu_hint">Select a clip, then choose a tool. The panel opens in the inspector lane beside your timeline.</string>
+    <string name="action_trim">Trim</string>
+    <string name="pro_trim_title">Trim &amp; source range</string>
+    <string name="pro_trim_in">In point: %1$s</string>
+    <string name="pro_trim_out">Out point: %1$s</string>
+    <string name="pro_trim_range">Source %1$s – %2$s · %3$d frames on the timeline. Source files are never cut.</string>
+    <string name="pro_trim_playhead">Playhead source position: %1$s</string>
+    <string name="pro_trim_apply">Apply in/out</string>
+    <string name="pro_trim_at_playhead">Trim at playhead</string>
+    <string name="pro_trim_applied">Trim set to %1$s – %2$s</string>
+    <string name="inspector_target_clip">Clip on %1$s · %2$s → %3$s</string>
+    <string name="inspector_placeholder">Inspector: select a clip and choose a tool. Panels open here without hiding the viewer.</string>
+    <string name="trim_edit_hint">Choose an offset. Source media is never cut, and the clip keeps its identity.</string>
 </resources>

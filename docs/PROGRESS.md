@@ -1697,3 +1697,66 @@ Phone look and motion: NOT run here.
 - Audio page holds Audio, Voiceover, Tracks and Beat & scene cut. Voiceover moved from the Tools row to Audio.
 - Not done: a landscape right column for the inspector (the sheet is bottom-only); the Trim tool is not in the inspector; Color and Media pages are unchanged; the Vulkan export path is untouched.
 - Tests run here: `check_ui_resources.py` (597 strings, parity and contrast). Kotlin compile and device UI were not run in this sandbox. CI is the first compile; the inspector has not been seen on a phone.
+
+## Persistent workspace shell and inspector lane (this branch, 2026-12-09)
+
+Source note: this session branch was cut from `main`, which only carried the Cinema Cut icon pack.
+The editor tree (204 commits, including the earlier `Pro-editor workspace` commit) was merged in from
+`arena/6e511b63-new-cc` before any UI work, so this branch now carries the real `app/`, `engine/` and
+`tests/` trees.
+
+Architecture, in new `app/src/main/java/com/owncut/app/WorkspaceShell.kt`:
+- `WorkspacePage` is the single page model: five groups (Media, Edit, Color, Audio, Export) each with a
+  label resource and a `StudioIcon` glyph. `normalize()` maps the legacy keys (`Deliver` to Export,
+  `Flow` to the chip) instead of scattering `when` strings through the Activity.
+- `WorkspaceTabStrip` builds the switcher once into fixed chrome; `select()` highlights one tab, or none
+  while the Tools drawer is open. `showWorkspacePage` keeps the raw key in `workspacePage` (saved state,
+  older callers) and derives `panelGroup` for visibility.
+- `PagePanelRegistry` replaces the loose `Map<String, MutableList<View>>`; `apply()` only toggles
+  visibility, so the one `AspectRatioTextureView`, `PreviewOverlayView` and `TimelineView` instances
+  survive every page change.
+- `InspectorContainer` owns the panel host with two layouts of the same view tree: `BOTTOM_SHEET`
+  (portrait/short windows, grab-handle drag-down, 280ms slide) and `RIGHT_COLUMN` (wide landscape,
+  fixed width capped at 40% of the window, viewer and timeline never covered). `applyLayout()` re-flows
+  an open panel, so the lane can change on rotation.
+- `FlowStatusChip` is the Flow affordance in the header, with the original small route mark drawn in
+  this file; Flow no longer occupies a page or a tab.
+- `installShell()` in `MainActivity` now composes chrome + stage + inspector lane; the switcher is at the
+  top (the previous layout re-appended it below the details panel).
+
+Behaviour migrated into the inspector:
+- `ProEditorPanels.showTrimPanel`: source in/out sliders with a live frame-count readout plus
+  "Trim at playhead". Only `EngineSession.trimClip` is called, per edge, and only when that edge moved.
+- `ProEditorPanels.showChoicePanel`: new original list primitive. Slip, Roll and Slide now use it
+  (`showSlipRollPanel` / `showSlidePanel`); their `AlertDialog`s are gone and the source-bound
+  `require(...)` checks and `slipClip`/`rollBoundary`/`slideClips` calls are unchanged.
+- Inspector menu lists Trim, Slip, Roll, Slide, Transform, Speed, Transition, Audio, Text, Subtitles.
+- Opening a panel no longer forces the Edit page, so Audio-page panels (Audio, Tracks, Beat & scene cut)
+  stay on Audio; the inspector header names the target clip/track, refreshed on selection.
+- The open tool is retained across configuration change (`RetainedEditorState.inspectorTool`) and
+  reopened in the new lane.
+
+Still dialog-hosted, deliberately: media source list, jog dial, export settings/confirm, project
+recovery/repair, error reports. Native engine, `engine/`, color/decoder gates untouched.
+
+Tests run in this sandbox: `python3 tests/check_ui_resources.py` (609 bilingual strings, key/format
+parity, four palettes contrast, 17 color labels), `test_patch_metadata.py` (7), `test_fresh_install.py`
+(8), `test_signing_preflight.py`, `test_install_over_guard.py` (3), `test_verify_fresh_install.py`,
+`scripts/progress.py` (25%/75%), plus a bracket-balance scan of the three edited Kotlin files.
+NOT run here: Kotlin/Gradle compile, `make test` (no JDK, no cmake, no Android SDK in the sandbox),
+lint, and every instrumented/emulator/phone check. CI is the first compile. The inspector lanes, drag
+gesture, rotation restore and trim sliders have not been seen on a device; `MinimalLayoutTest`,
+`StudioUiTest` and `ProjectLibraryTest` were not executed.
+
+## Host-test notes for this batch
+- New `tests/test_workspace_pages.py` (9 source-policy groups: page order/glyphs, Flow chip alias, chrome
+  order, visibility-only page switching, both inspector lanes with no dialog fallback, the full tool list,
+  trim-only engine calls, slip/roll/slide rewiring, rotation retention). Wired into `make test` and the
+  Android workflow resource step.
+- Pre-existing unrelated failure fixed: `tests/test_color_route_wiring.py` asserted the literal
+  `startTimelineExport(null, ExportRoute.SHIPPING, format)`, which the export-settings batch changed to a
+  4-argument call. It now matches the route prefix instead of the exact arity. This failure reproduces on
+  the merged source before any of my edits, and the test is not part of the CI step list.
+- Also verified locally: `make test` (native C++20 engine + policy scripts) PASS, and all `tests/test_*.py`
+  PASS. `git diff --check` PASS. No Kotlin compile available here (no JDK/Android SDK), so CI is the first
+  compile.

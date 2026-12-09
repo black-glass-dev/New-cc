@@ -1,3 +1,23 @@
+## Persistent workspace pages and inspector lane (2026-12-09)
+
+Five pages — Media, Edit, Color, Audio, Export — in one always-visible switcher in the editor chrome,
+built from `WorkspacePage`/`WorkspaceTabStrip`/`PagePanelRegistry`/`InspectorContainer` in
+`app/src/main/java/com/owncut/app/WorkspaceShell.kt`. Flow is a header status chip, not a page. Editor
+panels (Trim, Slip, Roll, Slide, Transform, Speed, Transition, Audio, Text, Subtitles, Tracks, Beat &
+scene cut) open inside the inspector: a bottom sheet in portrait and short windows, a right column in
+wide landscape. No editor panel uses an `AlertDialog` any more; `ProEditorPanels` refuses any host that
+is not the inspector.
+
+Original UI only: existing `StudioIcon` vectors, `StudioUi` palette roles and layout built in code — no
+third-party editor assets, code or exact layouts.
+
+Host checks for this change: `python3 tests/check_ui_resources.py` (609 bilingual EN/BN pairs),
+`python3 tests/test_workspace_pages.py` (new page/inspector architecture policy), `make test` (native +
+policy suite, unchanged engine gates), and the other `tests/test_*.py` policy scripts. Kotlin/Gradle
+compile, lint, instrumented tests and every phone behaviour were NOT run in this sandbox — no JDK,
+Android SDK, cmake-free Gradle or device is available here. CI is the first compile and the APK
+download link below is a build artifact, not a device verification report.
+
 ## Latest verification — saved-grade integration
 
 Source36bff99: Android42784818539 and Portable42784818966 PASS (build/lint/test-source

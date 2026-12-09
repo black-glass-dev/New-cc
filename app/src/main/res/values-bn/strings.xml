@@ -614,5 +614,17 @@
     <string name="page_audio" formatted="false">অডিও</string>
     <string name="page_export" formatted="false">এক্সপোর্ট</string>
     <string name="inspector_open">ইন্সপেক্টর</string>
-    <string name="inspector_menu_hint">একটি ক্লিপ বেছে নিয়ে টুল চুনুন। প্যানেল স্ক্রিনের নিচে খুলবে।</string>
+    <string name="inspector_menu_hint">একটি ক্লিপ বেছে নিয়ে টুল চুনুন। প্যানেল টাইমলাইনের পাশে ইন্সপেক্টর লেনে খুলবে।</string>
+    <string name="action_trim">ট্রিম</string>
+    <string name="pro_trim_title">ট্রিম ও সোর্স রেঞ্জ</string>
+    <string name="pro_trim_in">ইন পয়েন্ট: %1$s</string>
+    <string name="pro_trim_out">আউট পয়েন্ট: %1$s</string>
+    <string name="pro_trim_range">সোর্স %1$s – %2$s · টাইমলাইনে %3$d ফ্রেম। সোর্স ফাইল কখনও কাটা হয় না।</string>
+    <string name="pro_trim_playhead">প্লে‌হেডের সোর্স অবস্থান: %1$s</string>
+    <string name="pro_trim_apply">ইন/আউট প্রয়োগ করুন</string>
+    <string name="pro_trim_at_playhead">প্লে‌হেডে ট্রিম করুন</string>
+    <string name="pro_trim_applied">ট্রিম নির্ধারিত: %1$s – %2$s</string>
+    <string name="inspector_target_clip">%1$s ট্র্যাকের ক্লিপ · %2$s → %3$s</string>
+    <string name="inspector_placeholder">ইন্সপেক্টর: একটি ক্লিপ বেছে নিয়ে টুল চুনুন। ভিউয়ার লুকিয়ে না ফেলে প্যানেল এখানেই খুলবে।</string>
+    <string name="trim_edit_hint">একটি অফসেট বেছে নিন। সোর্স মিডিয়া কটা হয় না, ক্লিপ তার আইডি ধরে রাখে।</string>
 </resources>

@@ -5,6 +5,8 @@ SOURCES = engine/color/src/color_gpu.cpp engine/color/src/color.cpp engine/color
 .PHONY: test clean
 test:
 	python3 tests/test_verify_fresh_install.py
+	python3 tests/test_workspace_pages.py
+	python3 tests/check_ui_resources.py
 	$(CXX) $(CXXFLAGS) -Iengine/color/include engine/color/src/color.cpp engine/color/src/color_gpu.cpp tests/unit/color_gpu_tests.cpp -o /tmp/owncut_color_gpu_tests
 	/tmp/owncut_color_gpu_tests
 	$(CXX) $(CXXFLAGS) -pthread $(INCLUDES) $(SOURCES) tests/unit/grade_project_tests.cpp -o /tmp/owncut_grade_project_tests

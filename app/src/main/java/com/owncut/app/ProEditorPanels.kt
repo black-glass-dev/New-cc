@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
@@ -81,6 +82,129 @@ internal object ProEditorPanels {
         parent.addView(label)
         parent.addView(bar)
         return label
+    }
+
+    /**
+     * Short inspector list of named operations (offset choices, quick actions). Each option runs and
+     * closes the panel, so nothing here needs a standalone dialog.
+     */
+    fun showChoicePanel(activity: Activity, title: String, hint: String?, options: List<Pair<String, () -> Unit>>) {
+        val root = container(activity)
+        if (!hint.isNullOrEmpty()) root.addView(StudioUi.label(activity, hint, 12f, secondary = true))
+        for ((label, action) in options) {
+            root.addView(
+                Button(activity).apply {
+                    text = label
+                    isAllCaps = false
+                    setTextColor(StudioUi.text)
+                    background = StudioUi.shape(activity, StudioUi.raised, 14)
+                    minHeight = StudioUi.dp(activity, 48)
+                    setOnClickListener { action(); dismiss(activity) }
+                },
+                LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = StudioUi.dp(activity, 8)
+                },
+            )
+        }
+        present(activity, PanelSpec(title, wrapScroll(activity, root), listOf(PanelAction(AppLanguage.text(R.string.pro_close)) {})))
+    }
+
+    /** Plain mm:ss.mmm time text; user content and native identifiers are never re-formatted. */
+    private fun formatMs(ms: Long): String {
+        val safe = ms.coerceAtLeast(0L)
+        return "%02d:%02d.%03d".format(safe / 60000L, (safe / 1000L) % 60L, safe % 1000L)
+    }
+
+    /**
+     * Trim: non-destructive source in/out points for the selected clip. Every change goes through
+     * EngineSession.trimClip, so source files stay untouched and the clip id is preserved.
+     */
+    fun showTrimPanel(
+        activity: Activity,
+        engine: EngineSession,
+        clip: ClipSnapshot,
+        sourceDurationMs: Long,
+        playheadMs: Long,
+        onRefresh: () -> Unit,
+    ) {
+        val span = sourceDurationMs.coerceAtLeast(clip.sourceOutMs).coerceAtLeast(2L)
+        var inMs = clip.sourceInMs.coerceIn(0L, span)
+        var outMs = clip.sourceOutMs.coerceIn(0L, span)
+        val root = container(activity)
+        val rangeLabel = StudioUi.label(activity, "", 13f, secondary = true)
+        fun refreshRangeLabel() {
+            val timelineFrames = ((outMs - inMs).coerceAtLeast(0L) * 30L + 500L) / 1000L
+            rangeLabel.text = AppLanguage.text(
+                R.string.pro_trim_range,
+                formatMs(inMs), formatMs(outMs), timelineFrames,
+            )
+        }
+        refreshRangeLabel()
+        root.addView(rangeLabel)
+
+        addSeek(
+            root, activity,
+            AppLanguage.text(R.string.pro_trim_in, formatMs(inMs)),
+            span.toInt(), inMs.toInt(),
+            { v -> AppLanguage.text(R.string.pro_trim_in, formatMs(v.toLong())) },
+        ) { v ->
+            inMs = v.toLong().coerceAtMost(outMs - 1L).coerceAtLeast(0L)
+            refreshRangeLabel()
+        }
+        addSeek(
+            root, activity,
+            AppLanguage.text(R.string.pro_trim_out, formatMs(outMs)),
+            span.toInt(), outMs.toInt(),
+            { v -> AppLanguage.text(R.string.pro_trim_out, formatMs(v.toLong())) },
+        ) { v ->
+            outMs = v.toLong().coerceAtLeast(inMs + 1L).coerceAtMost(span)
+            refreshRangeLabel()
+        }
+
+        val playheadLocalMs = playheadMs - (clip.startFrame * 1000L) / 30L
+        val playheadSourceMs = (clip.sourceInMs + playheadLocalMs).coerceIn(clip.sourceInMs, clip.sourceOutMs)
+        root.addView(
+            StudioUi.label(
+                activity,
+                AppLanguage.text(R.string.pro_trim_playhead, formatMs(playheadSourceMs)),
+                12f,
+                secondary = true,
+            ),
+        )
+
+        fun applyRange() {
+            if (inMs != clip.sourceInMs) engine.trimClip(clip.id, leftEdge = true, sourceBoundaryMs = inMs)
+            if (outMs != clip.sourceOutMs) engine.trimClip(clip.id, leftEdge = false, sourceBoundaryMs = outMs)
+            onRefresh()
+        }
+
+        present(activity, PanelSpec(
+            title = AppLanguage.text(R.string.pro_trim_title),
+            content = wrapScroll(activity, root),
+            actions = listOf(
+                PanelAction(AppLanguage.text(R.string.pro_trim_apply)) {
+                    applyRange()
+                    Toast.makeText(
+                        activity,
+                        AppLanguage.text(R.string.pro_trim_applied, formatMs(inMs), formatMs(outMs)),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                },
+                PanelAction(AppLanguage.text(R.string.pro_trim_at_playhead)) {
+                    // Same boundary rule as the transport trim tools: cut at the playhead's source frame.
+                    if (playheadSourceMs > clip.sourceInMs) {
+                        inMs = playheadSourceMs
+                        engine.trimClip(clip.id, leftEdge = true, sourceBoundaryMs = inMs)
+                    }
+                    if (playheadSourceMs < clip.sourceOutMs) {
+                        outMs = playheadSourceMs
+                        engine.trimClip(clip.id, leftEdge = false, sourceBoundaryMs = outMs)
+                    }
+                    onRefresh()
+                },
+                PanelAction(AppLanguage.text(R.string.pro_close)) {},
+            ),
+        ))
     }
 
     fun showSpeedPanel(
