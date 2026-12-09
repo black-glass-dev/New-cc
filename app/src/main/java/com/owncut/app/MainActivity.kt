@@ -40,7 +40,7 @@ import java.util.concurrent.CancellationException
 import java.util.concurrent.atomic.AtomicBoolean
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-class MainActivity : LocalizedActivity(), TextureView.SurfaceTextureListener {
+class MainActivity : LocalizedActivity(), TextureView.SurfaceTextureListener, PanelPresenter {
     private var engine: EngineSession? = null
     private var voiceoverRecorder: LiveVoiceoverRecorder? = null
     private var voiceoverButton: Button? = null
@@ -52,6 +52,13 @@ class MainActivity : LocalizedActivity(), TextureView.SurfaceTextureListener {
     private var projectTitle: TextView? = null
     private var projectToolsScroll: HorizontalScrollView? = null
     private var detailsPanel: ScrollView? = null
+    // Inspector: one bottom sheet hosts every editor panel instead of AlertDialogs.
+    private var inspectorSheet: LinearLayout? = null
+    private var inspectorTitleView: TextView? = null
+    private var inspectorBody: FrameLayout? = null
+    private var inspectorActions: LinearLayout? = null
+    private var inspectorOpen = false
+    private enum class InspectorTool { SPEED, TRANSFORM, TRANSITION, AUDIO, TEXT, SUBTITLES }
     private var liveColorDialog: AlertDialog? = null
     private var colorDialog: AlertDialog? = null
     private var mediaSourcesDialog: AlertDialog? = null
@@ -368,13 +375,21 @@ class MainActivity : LocalizedActivity(), TextureView.SurfaceTextureListener {
             setTextColor(StudioUi.accent); setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL))
         })
         titleColumn.addView(title, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+        // Flow is a status chip, not a page: tap it to read the route text in the inspector.
+        titleColumn.addView(TextView(this).apply {
+            text = AppLanguage.text(R.string.page_flow)
+            textSize = 12f
+            setTextColor(StudioUi.muted)
+            setPadding(0, dp(2), 0, 0)
+            setOnClickListener { showFlowInspector() }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         header.addView(actionButton(AppLanguage.text(R.string.message_e8a5c38200), StudioIcon.HOME) { returnToLibrary() }, LinearLayout.LayoutParams(dp(52), dp(52)))
         header.addView(titleColumn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(12) })
         root.addView(header, matchWrap())
         val navigation = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        for (page in listOf("Edit", "Media", "Color", "Flow", "Deliver")) {
-            val tab = actionButton(pageLabel(page), when(page) { "Color" -> StudioIcon.COLOR; "Edit" -> StudioIcon.EDIT; "Media" -> StudioIcon.MEDIA; "Flow" -> StudioIcon.FLOW; else -> StudioIcon.EXPORT }) { showWorkspacePage(page) }
+        for (page in listOf("Media", "Edit", "Color", "Audio", "Export")) {
+            val tab = actionButton(pageLabel(page), when(page) { "Color" -> StudioIcon.COLOR; "Edit" -> StudioIcon.EDIT; "Media" -> StudioIcon.MEDIA; "Audio" -> StudioIcon.AUDIO; else -> StudioIcon.EXPORT }) { showWorkspacePage(page) }
             workspaceTabs[page] = tab
             navigation.addView(tab, LinearLayout.LayoutParams(0, dp(52), 1f).apply { setMargins(dp(3),dp(6),dp(3),dp(6)) })
         }
@@ -498,7 +513,7 @@ class MainActivity : LocalizedActivity(), TextureView.SurfaceTextureListener {
             }
         }
         deliverPanel.addView(cancelExportButton, matchWrap())
-        workspacePanels.getOrPut("Deliver") { mutableListOf() }.add(deliverPanel)
+        workspacePanels.getOrPut("Export") { mutableListOf() }.add(deliverPanel)
         projectControls.addView(projectButtons)
         root.addView(projectControls, matchWrap())
         projectToolsScroll = projectControls
@@ -559,12 +574,6 @@ class MainActivity : LocalizedActivity(), TextureView.SurfaceTextureListener {
         colorPanel.addView(TextView(this).apply { text=AppLanguage.text(R.string.color_still_notice);setTextColor(StudioUi.muted) })
         root.addView(colorPanel,matchWrap())
         workspacePanels.getOrPut("Color") { mutableListOf() }.add(colorPanel)
-        val flow = TextView(this).apply {
-            text = AppLanguage.text(R.string.message_4f099c46c1)
-            textSize = 15f; setTextColor(StudioUi.text); setPadding(0, dp(10), 0, dp(10))
-        }
-        root.addView(flow, matchWrap())
-        workspacePanels.getOrPut("Flow") { mutableListOf() }.add(flow)
         showWorkspacePage(workspacePage)
 
         statusText = EditorStatusView(this).apply {
@@ -717,6 +726,7 @@ class MainActivity : LocalizedActivity(), TextureView.SurfaceTextureListener {
             scheduleAutosave()
             Toast.makeText(this, AppLanguage.text(R.string.pro_marker_added, formatTime(posMs)), Toast.LENGTH_SHORT).show()
         }, wrapButtonParams())
+        editControls.addView(actionButton(AppLanguage.text(R.string.inspector_open), StudioIcon.TRANSFORM) { showInspectorMenu() }, wrapButtonParams())
         while (editControls.childCount > 0) {
             val row = editScroll.getChildAt(editScroll.childCount - 1) as? LinearLayout
                 ?: LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }.also { editScroll.addView(it, matchWrap()) }
@@ -748,7 +758,6 @@ class MainActivity : LocalizedActivity(), TextureView.SurfaceTextureListener {
         voiceoverButton = actionButton(AppLanguage.text(R.string.action_voiceover), StudioIcon.AUDIO) {
             toggleVoiceoverRecording()
         }.also { it.contentDescription = AppLanguage.text(R.string.action_voiceover) }
-        proToolsRow.addView(voiceoverButton, wrapButtonParams())
         proToolsRow.addView(actionButton(AppLanguage.text(R.string.action_transform), StudioIcon.TRANSFORM) {
             val s = engine ?: return@actionButton
             val c = currentSelectedClip() ?: run { Toast.makeText(this, AppLanguage.text(R.string.pro_select_clip_first), Toast.LENGTH_SHORT).show(); return@actionButton }
@@ -887,7 +896,20 @@ class MainActivity : LocalizedActivity(), TextureView.SurfaceTextureListener {
         contextBody.addView(projectControls,matchWrap()); contextBody.addView(editHelpText,matchWrap())
         // root.removeAllViews detached Color too: reattach it to the final scrollable pane.
         contextBody.addView(colorPanel,matchWrap())
-        contextBody.addView(deliverPanel,matchWrap()); contextBody.addView(flow,matchWrap())
+        contextBody.addView(deliverPanel,matchWrap())
+        // Audio page: audio mixing, voiceover, tracks and beat tools, each opening in the inspector.
+        val audioRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        audioRow.addView(actionButton(AppLanguage.text(R.string.action_audio), StudioIcon.AUDIO) { openClipPanel(InspectorTool.AUDIO) }, wrapButtonParams())
+        voiceoverButton?.let { audioRow.addView(it, wrapButtonParams()) }
+        audioRow.addView(actionButton(AppLanguage.text(R.string.action_tracks), StudioIcon.PIP) {
+            engine?.let { s -> ProEditorPanels.showTracksPanel(this, s, { targetTrack -> launchMediaPickerForTrack(targetTrack) }) { refreshTimeline(); scheduleAutosave() } }
+        }, wrapButtonParams())
+        audioRow.addView(actionButton(AppLanguage.text(R.string.action_beat_cut), StudioIcon.BEAT) {
+            engine?.let { s -> ProEditorPanels.showBeatAndSceneCutPanel(this, s, currentSelectedClip()) { refreshTimeline(); scheduleAutosave() } }
+        }, wrapButtonParams())
+        val audioPage = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(audioRow) }
+        workspacePanels.getOrPut("Audio") { mutableListOf() }.add(audioPage)
+        contextBody.addView(audioPage, matchWrap())
         contextBody.addView(statusText,matchWrap()); contextBody.addView(engineStatusText,matchWrap())
         workspacePanels.getOrPut("Tools") { mutableListOf() }.add(statusText)
         val contextScroll = ScrollView(this).apply { addView(contextBody); background = StudioUi.shape(this@MainActivity,StudioUi.surface,8) }
@@ -895,7 +917,7 @@ class MainActivity : LocalizedActivity(), TextureView.SurfaceTextureListener {
         root.addView(contextScroll,LinearLayout.LayoutParams(-1,dp(152)))
         root.addView(navigation,matchWrap())
         showWorkspacePage(workspacePage)
-        if (!compactFallback) { setContentView(root); return }
+        if (!compactFallback) { setWorkspaceContent(root); return }
         val workspaceScroll = ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
@@ -904,7 +926,7 @@ class MainActivity : LocalizedActivity(), TextureView.SurfaceTextureListener {
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             ))
         }
-        setContentView(workspaceScroll)
+        setWorkspaceContent(workspaceScroll)
     }
 
     // Referenced timeline sources only: no claim of a persistent unused-asset registry.
@@ -952,11 +974,149 @@ class MainActivity : LocalizedActivity(), TextureView.SurfaceTextureListener {
         } catch(error: Exception) { showError(error) }
     }
 
+    // ---- Inspector: bottom sheet that hosts ProEditorPanels content (portrait and compact layouts) ----
+
+    private fun setWorkspaceContent(content: android.view.View) {
+        val frame = FrameLayout(this)
+        frame.addView(content, FrameLayout.LayoutParams(-1, -1))
+        val sheet = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = StudioUi.shape(this@MainActivity, StudioUi.surface, 22)
+            setPadding(dp(16), dp(8), dp(16), dp(12))
+            elevation = dp(12).toFloat()
+            isClickable = true
+            visibility = android.view.View.GONE
+        }
+        sheet.addView(android.view.View(this).apply {
+            background = StudioUi.shape(this@MainActivity, StudioUi.border, 3)
+        }, LinearLayout.LayoutParams(dp(40), dp(4)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(6) })
+        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val title = StudioUi.label(this, "", 17f)
+        header.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        header.addView(actionButton(AppLanguage.text(R.string.pro_close), StudioIcon.CANCEL) { dismissPanel() },
+            LinearLayout.LayoutParams(dp(52), dp(52)))
+        sheet.addView(header, matchWrap())
+        val body = FrameLayout(this)
+        sheet.addView(body, LinearLayout.LayoutParams(-1, (resources.displayMetrics.heightPixels * 0.5f).toInt()))
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8), 0, 0) }
+        sheet.addView(actions, matchWrap())
+        frame.addView(sheet, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+        inspectorSheet = sheet
+        inspectorTitleView = title
+        inspectorBody = body
+        inspectorActions = actions
+        setContentView(frame)
+    }
+
+    override fun presentPanel(spec: PanelSpec) {
+        if (isDestroyed || isFinishing) return
+        val sheet = inspectorSheet ?: return
+        val body = inspectorBody ?: return
+        val actions = inspectorActions ?: return
+        if (workspacePage != "Edit") showWorkspacePage("Edit")
+        inspectorTitleView?.text = spec.title
+        body.removeAllViews()
+        (spec.content.parent as? ViewGroup)?.removeView(spec.content)
+        body.addView(spec.content as? ScrollView ?: ScrollView(this).apply { addView(spec.content) },
+            FrameLayout.LayoutParams(-1, -1))
+        actions.removeAllViews()
+        spec.actions.forEachIndexed { index, action ->
+            actions.addView(Button(this).apply {
+                text = action.label
+                isAllCaps = false
+                setTextColor(if (index == 0) 0xFFFFFFFF.toInt() else StudioUi.text)
+                background = StudioUi.shape(this@MainActivity, if (index == 0) StudioUi.accent else StudioUi.raised, 14)
+                minHeight = dp(48)
+                setOnClickListener { action.run(); dismissPanel() }
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { setMargins(dp(4), 0, dp(4), 0) })
+        }
+        if (!inspectorOpen) {
+            inspectorOpen = true
+            sheet.animate().cancel()
+            sheet.visibility = android.view.View.VISIBLE
+            sheet.translationY = dp(480).toFloat()
+            sheet.animate().translationY(0f).setDuration(280)
+                .setInterpolator(android.view.animation.PathInterpolator(0.2f, 0.8f, 0.2f, 1f)).start()
+        }
+    }
+
+    override fun dismissPanel() {
+        val sheet = inspectorSheet ?: return
+        if (!inspectorOpen) return
+        inspectorOpen = false
+        sheet.animate().cancel()
+        sheet.animate().translationY(dp(480).toFloat()).setDuration(200)
+            .setInterpolator(android.view.animation.PathInterpolator(0.4f, 0f, 1f, 1f))
+            .withEndAction { if (!inspectorOpen) sheet.visibility = android.view.View.GONE }
+            .start()
+    }
+
+    private fun showFlowInspector() {
+        val text = TextView(this).apply {
+            text = AppLanguage.text(R.string.message_4f099c46c1)
+            textSize = 15f
+            setTextColor(StudioUi.text)
+            setPadding(0, dp(8), 0, dp(8))
+        }
+        presentPanel(PanelSpec(AppLanguage.text(R.string.page_flow), text, listOf(PanelAction(AppLanguage.text(R.string.pro_close)) {})))
+    }
+
+    /** Edit page entry point: lists the clip tools; each one opens in this inspector. */
+    private fun showInspectorMenu() {
+        if (engine == null) return
+        val menu = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        menu.addView(StudioUi.label(this, AppLanguage.text(R.string.inspector_menu_hint), 13f, true), matchWrap())
+        val tools = listOf(
+            AppLanguage.text(R.string.action_transform) to InspectorTool.TRANSFORM,
+            AppLanguage.text(R.string.action_speed) to InspectorTool.SPEED,
+            AppLanguage.text(R.string.action_transition) to InspectorTool.TRANSITION,
+            AppLanguage.text(R.string.action_audio) to InspectorTool.AUDIO,
+            AppLanguage.text(R.string.action_text) to InspectorTool.TEXT,
+            AppLanguage.text(R.string.action_subtitles) to InspectorTool.SUBTITLES,
+        )
+        for ((label, tool) in tools) {
+            menu.addView(Button(this).apply {
+                text = label
+                isAllCaps = false
+                setTextColor(StudioUi.text)
+                background = StudioUi.shape(this@MainActivity, StudioUi.raised, 14)
+                minHeight = dp(52)
+                setOnClickListener { openClipPanel(tool) }
+            }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        }
+        presentPanel(PanelSpec(AppLanguage.text(R.string.inspector_open), menu, listOf(PanelAction(AppLanguage.text(R.string.pro_close)) {})))
+    }
+
+    private fun openClipPanel(tool: InspectorTool) {
+        val s = engine ?: return
+        val playhead = frameToMs(timelineFrame)
+        when (tool) {
+            InspectorTool.TEXT -> ProEditorPanels.showTextOverlayPanel(this, s, playhead) { updatePreviewOverlay(); refreshTimeline(); scheduleAutosave() }
+            InspectorTool.SUBTITLES -> ProEditorPanels.showSubtitlesPanel(this, s, playhead) { updatePreviewOverlay(); refreshTimeline(); scheduleAutosave() }
+            else -> {
+                val clip = currentSelectedClip()
+                if (clip == null) {
+                    Toast.makeText(this, AppLanguage.text(R.string.pro_select_clip_first), Toast.LENGTH_SHORT).show()
+                    return
+                }
+                when (tool) {
+                    InspectorTool.SPEED -> ProEditorPanels.showSpeedPanel(this, s, clip, playhead) { applyClipPlaybackParams(); refreshTimeline(); scheduleAutosave() }
+                    InspectorTool.TRANSFORM -> ProEditorPanels.showTransformPanel(this, s, clip) { updatePreviewOverlay(); refreshTimeline(); scheduleAutosave() }
+                    InspectorTool.TRANSITION -> ProEditorPanels.showTransitionPanel(this, s, clip) { updatePreviewOverlay(); refreshTimeline(); scheduleAutosave() }
+                    InspectorTool.AUDIO -> ProEditorPanels.showAudioPanel(this, s, clip) { applyClipPlaybackParams(); refreshTimeline(); scheduleAutosave() }
+                    else -> Unit
+                }
+            }
+        }
+    }
+
     private fun pageLabel(page: String) = AppLanguage.text(when(page) {
-        "Color" -> R.string.page_color; "Tools" -> R.string.tools; "Edit" -> R.string.page_edit; "Media" -> R.string.page_media; "Flow" -> R.string.page_flow; else -> R.string.page_deliver
+        "Color" -> R.string.page_color; "Tools" -> R.string.tools; "Edit" -> R.string.page_edit; "Media" -> R.string.page_media; "Flow" -> R.string.page_flow; "Audio" -> R.string.page_audio; else -> R.string.page_export
     })
 
-    private fun showWorkspacePage(page: String) {
+    private fun showWorkspacePage(requested: String) {
+        // Old saved keys map onto the five pages; Flow is a chip, so it opens Edit.
+        val page = when (requested) { "Deliver" -> "Export"; "Flow" -> "Edit"; else -> requested }
         workspacePage = page
         detailsPanel?.visibility = if(page == "Edit") android.view.View.GONE else android.view.View.VISIBLE
         workspaceTabs.forEach { (key, button) -> button.isSelected = key == page }

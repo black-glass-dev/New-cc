@@ -1,13 +1,16 @@
 package com.owncut.app
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.view.View
+import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
@@ -17,6 +20,18 @@ import java.util.UUID
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
+
+/** One button of an editor panel. The presenter runs [run] and then dismisses the panel. */
+class PanelAction(val label: String, val run: () -> Unit)
+
+/** Title, content and actions of one editor panel. Hosted by the inspector, never by a standalone dialog. */
+class PanelSpec(val title: String, val content: View, val actions: List<PanelAction>)
+
+/** Implemented by the editor activity: shows a panel inline in the bottom inspector sheet. */
+interface PanelPresenter {
+    fun presentPanel(spec: PanelSpec)
+    fun dismissPanel()
+}
 
 internal object ProEditorPanels {
     private val worker = Executors.newSingleThreadExecutor()
@@ -29,6 +44,16 @@ internal object ProEditorPanels {
 
     private fun wrapScroll(activity: Activity, content: LinearLayout): ScrollView = ScrollView(activity).apply {
         addView(content)
+    }
+
+    /** Every panel goes to the inspector; a host that cannot show it is a wiring bug, so fail loudly. */
+    private fun present(activity: Activity, spec: PanelSpec) {
+        val presenter = activity as? PanelPresenter ?: error("Editor panels require the inspector host")
+        presenter.presentPanel(spec)
+    }
+
+    private fun dismiss(activity: Activity) {
+        (activity as? PanelPresenter)?.dismissPanel()
     }
 
     private fun addSeek(
@@ -105,26 +130,28 @@ internal object ProEditorPanels {
         }
         root.addView(freezeCheck)
 
-        AlertDialog.Builder(activity)
-            .setTitle(AppLanguage.text(R.string.pro_speed_title))
-            .setView(wrapScroll(activity, root))
-            .setPositiveButton(AppLanguage.text(R.string.pro_apply)) { _, _ ->
-                engine.setClipFx(clip.id) {
-                    it.copy(speed = speed, reversed = reversed, freezeMs = freezeMs)
-                }
-                Toast.makeText(
-                    activity,
-                    AppLanguage.text(R.string.pro_speed_applied, String.format(Locale.US, "%.2fx", speed)),
-                    Toast.LENGTH_SHORT,
-                ).show()
-                onRefresh()
-            }
-            .setNeutralButton(AppLanguage.text(R.string.pro_reset)) { _, _ ->
-                engine.setClipFx(clip.id) { it.copy(speed = 1.0, reversed = false, freezeMs = -1L) }
-                onRefresh()
-            }
-            .setNegativeButton(AppLanguage.text(R.string.pro_close), null)
-            .show()
+        present(activity, PanelSpec(
+            title = AppLanguage.text(R.string.pro_speed_title),
+            content = wrapScroll(activity, root),
+            actions = listOf(
+                PanelAction(AppLanguage.text(R.string.pro_apply)) {
+                    engine.setClipFx(clip.id) {
+                        it.copy(speed = speed, reversed = reversed, freezeMs = freezeMs)
+                    }
+                    Toast.makeText(
+                        activity,
+                        AppLanguage.text(R.string.pro_speed_applied, String.format(Locale.US, "%.2fx", speed)),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                    onRefresh()
+                },
+                PanelAction(AppLanguage.text(R.string.pro_reset)) {
+                    engine.setClipFx(clip.id) { it.copy(speed = 1.0, reversed = false, freezeMs = -1L) }
+                    onRefresh()
+                },
+                PanelAction(AppLanguage.text(R.string.pro_close)) {},
+            ),
+        ))
     }
 
     fun showAudioPanel(
@@ -225,37 +252,39 @@ internal object ProEditorPanels {
         }
         root.addView(statsView)
 
-        AlertDialog.Builder(activity)
-            .setTitle(AppLanguage.text(R.string.pro_audio_title))
-            .setView(wrapScroll(activity, root))
-            .setPositiveButton(AppLanguage.text(R.string.pro_apply)) { _, _ ->
-                engine.setClipFx(clip.id) {
-                    it.copy(
-                        volume = volume, fadeInMs = fadeInMs, fadeOutMs = fadeOutMs, muted = muted, duckingDb = duckingDb,
-                        eqBandsDb = eqBandsDb.toList(), compressorEnabled = compressorEnabled,
-                        compressorThresholdDb = compressorThresholdDb, compressorRatio = compressorRatio,
-                        limiterEnabled = limiterEnabled, limiterCeilingDb = limiterCeilingDb,
-                        gateEnabled = gateEnabled, gateThresholdDb = gateThresholdDb,
-                    )
-                }
-                onRefresh()
-            }
-            .setNeutralButton(AppLanguage.text(R.string.pro_analyze_waveform)) { _, _ ->
-                TimelineMediaAnalyzer.requestAudioAnalysis(activity, clip, engine) { result ->
-                    engine.setClipWaveformPeaks(clip.id, result.peaks)
-                    if (result.detectedBpm > 20.0 && engine.richState().beatBpm < 1.0) {
-                        engine.setBeatGrid(result.detectedBpm, 0L)
+        present(activity, PanelSpec(
+            title = AppLanguage.text(R.string.pro_audio_title),
+            content = wrapScroll(activity, root),
+            actions = listOf(
+                PanelAction(AppLanguage.text(R.string.pro_apply)) {
+                    engine.setClipFx(clip.id) {
+                        it.copy(
+                            volume = volume, fadeInMs = fadeInMs, fadeOutMs = fadeOutMs, muted = muted, duckingDb = duckingDb,
+                            eqBandsDb = eqBandsDb.toList(), compressorEnabled = compressorEnabled,
+                            compressorThresholdDb = compressorThresholdDb, compressorRatio = compressorRatio,
+                            limiterEnabled = limiterEnabled, limiterCeilingDb = limiterCeilingDb,
+                            gateEnabled = gateEnabled, gateThresholdDb = gateThresholdDb,
+                        )
                     }
-                    Toast.makeText(
-                        activity,
-                        AppLanguage.text(R.string.pro_audio_stats, result.integratedLufs, result.detectedBpm),
-                        Toast.LENGTH_SHORT,
-                    ).show()
                     onRefresh()
-                }
-            }
-            .setNegativeButton(AppLanguage.text(R.string.pro_close), null)
-            .show()
+                },
+                PanelAction(AppLanguage.text(R.string.pro_analyze_waveform)) {
+                    TimelineMediaAnalyzer.requestAudioAnalysis(activity, clip, engine) { result ->
+                        engine.setClipWaveformPeaks(clip.id, result.peaks)
+                        if (result.detectedBpm > 20.0 && engine.richState().beatBpm < 1.0) {
+                            engine.setBeatGrid(result.detectedBpm, 0L)
+                        }
+                        Toast.makeText(
+                            activity,
+                            AppLanguage.text(R.string.pro_audio_stats, result.integratedLufs, result.detectedBpm),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                        onRefresh()
+                    }
+                },
+                PanelAction(AppLanguage.text(R.string.pro_close)) {},
+            ),
+        ))
     }
 
     fun showTransformPanel(
@@ -331,36 +360,38 @@ internal object ProEditorPanels {
             { v -> AppLanguage.text(R.string.pro_chroma_tol_label, v) },
         ) { v -> chromaTol = (v / 100f).coerceIn(0.02f, 0.7f) }
 
-        AlertDialog.Builder(activity)
-            .setTitle(AppLanguage.text(R.string.pro_transform_title))
-            .setView(wrapScroll(activity, root))
-            .setPositiveButton(AppLanguage.text(R.string.pro_apply)) { _, _ ->
-                engine.setClipFx(clip.id) {
-                    it.copy(
-                        scale = scale,
-                        panX = panX,
-                        panY = panY,
-                        rotationDeg = rotDeg,
-                        opacity = opacity,
-                        dynamicZoomStart = 1.0f,
-                        dynamicZoomEnd = if (kenBurns) 1.25f else 1.0f,
-                        chromaKeyHex = if (chromaEnabled) "#00FF00" else "",
-                        chromaTolerance = if (chromaEnabled) chromaTol else 0.0f,
-                    )
-                }
-                onRefresh()
-            }
-            .setNeutralButton(AppLanguage.text(R.string.pro_reset)) { _, _ ->
-                engine.setClipFx(clip.id) {
-                    it.copy(
-                        scale = 1f, panX = 0f, panY = 0f, rotationDeg = 0f, opacity = 1f,
-                        dynamicZoomStart = 1f, dynamicZoomEnd = 1f, chromaKeyHex = "", chromaTolerance = 0f,
-                    )
-                }
-                onRefresh()
-            }
-            .setNegativeButton(AppLanguage.text(R.string.pro_close), null)
-            .show()
+        present(activity, PanelSpec(
+            title = AppLanguage.text(R.string.pro_transform_title),
+            content = wrapScroll(activity, root),
+            actions = listOf(
+                PanelAction(AppLanguage.text(R.string.pro_apply)) {
+                    engine.setClipFx(clip.id) {
+                        it.copy(
+                            scale = scale,
+                            panX = panX,
+                            panY = panY,
+                            rotationDeg = rotDeg,
+                            opacity = opacity,
+                            dynamicZoomStart = 1.0f,
+                            dynamicZoomEnd = if (kenBurns) 1.25f else 1.0f,
+                            chromaKeyHex = if (chromaEnabled) "#00FF00" else "",
+                            chromaTolerance = if (chromaEnabled) chromaTol else 0.0f,
+                        )
+                    }
+                    onRefresh()
+                },
+                PanelAction(AppLanguage.text(R.string.pro_reset)) {
+                    engine.setClipFx(clip.id) {
+                        it.copy(
+                            scale = 1f, panX = 0f, panY = 0f, rotationDeg = 0f, opacity = 1f,
+                            dynamicZoomStart = 1f, dynamicZoomEnd = 1f, chromaKeyHex = "", chromaTolerance = 0f,
+                        )
+                    }
+                    onRefresh()
+                },
+                PanelAction(AppLanguage.text(R.string.pro_close)) {},
+            ),
+        ))
     }
 
     fun showTextOverlayPanel(
@@ -394,31 +425,33 @@ internal object ProEditorPanels {
             { v -> "${((v + 5) / 10.0)}s" },
         ) { v -> durMs = (v + 5) * 100L }
 
-        AlertDialog.Builder(activity)
-            .setTitle(AppLanguage.text(R.string.pro_text_title))
-            .setView(wrapScroll(activity, root))
-            .setPositiveButton(AppLanguage.text(R.string.pro_text_add)) { _, _ ->
-                val text = input.text.toString().trim()
-                if (text.isNotEmpty()) {
-                    engine.upsertOverlay(
-                        TextOverlayItem(
-                            id = "ov-${UUID.randomUUID().toString().take(8)}",
-                            text = text,
-                            startMs = playheadMs,
-                            durationMs = durMs,
-                            style = styles[selectedStyleIdx],
+        present(activity, PanelSpec(
+            title = AppLanguage.text(R.string.pro_text_title),
+            content = wrapScroll(activity, root),
+            actions = listOf(
+                PanelAction(AppLanguage.text(R.string.pro_text_add)) {
+                    val text = input.text.toString().trim()
+                    if (text.isNotEmpty()) {
+                        engine.upsertOverlay(
+                            TextOverlayItem(
+                                id = "ov-${UUID.randomUUID().toString().take(8)}",
+                                text = text,
+                                startMs = playheadMs,
+                                durationMs = durMs,
+                                style = styles[selectedStyleIdx],
+                            )
                         )
-                    )
-                    Toast.makeText(activity, AppLanguage.text(R.string.pro_text_added), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(activity, AppLanguage.text(R.string.pro_text_added), Toast.LENGTH_SHORT).show()
+                        onRefresh()
+                    }
+                },
+                PanelAction(AppLanguage.text(R.string.pro_text_remove_all)) {
+                    engine.mutateRichState(recordUndo = true) { it.copy(overlays = emptyList()) }
                     onRefresh()
-                }
-            }
-            .setNeutralButton(AppLanguage.text(R.string.pro_text_remove_all)) { _, _ ->
-                engine.mutateRichState(recordUndo = true) { it.copy(overlays = emptyList()) }
-                onRefresh()
-            }
-            .setNegativeButton(AppLanguage.text(R.string.pro_close), null)
-            .show()
+                },
+                PanelAction(AppLanguage.text(R.string.pro_close)) {},
+            ),
+        ))
     }
 
     fun showSubtitlesPanel(
@@ -446,43 +479,45 @@ internal object ProEditorPanels {
         )
         root.addView(preview)
 
-        AlertDialog.Builder(activity)
-            .setTitle(AppLanguage.text(R.string.pro_subtitles_title))
-            .setView(wrapScroll(activity, root))
-            .setPositiveButton(AppLanguage.text(R.string.pro_subtitle_add_at_playhead)) { _, _ ->
-                val body = input.text.toString().trim()
-                if (body.isNotEmpty()) {
-                    if (body.contains("-->")) {
-                        val imported = engine.importSrtSubtitles(body)
-                        Toast.makeText(activity, AppLanguage.text(R.string.pro_subtitle_imported, imported), Toast.LENGTH_SHORT).show()
-                    } else {
-                        engine.upsertSubtitle(
-                            SubtitleCueItem(
-                                id = "sub-${UUID.randomUUID().toString().take(8)}",
-                                startMs = playheadMs,
-                                endMs = playheadMs + 2000L,
-                                text = body,
+        present(activity, PanelSpec(
+            title = AppLanguage.text(R.string.pro_subtitles_title),
+            content = wrapScroll(activity, root),
+            actions = listOf(
+                PanelAction(AppLanguage.text(R.string.pro_subtitle_add_at_playhead)) {
+                    val body = input.text.toString().trim()
+                    if (body.isNotEmpty()) {
+                        if (body.contains("-->")) {
+                            val imported = engine.importSrtSubtitles(body)
+                            Toast.makeText(activity, AppLanguage.text(R.string.pro_subtitle_imported, imported), Toast.LENGTH_SHORT).show()
+                        } else {
+                            engine.upsertSubtitle(
+                                SubtitleCueItem(
+                                    id = "sub-${UUID.randomUUID().toString().take(8)}",
+                                    startMs = playheadMs,
+                                    endMs = playheadMs + 2000L,
+                                    text = body,
+                                )
                             )
-                        )
+                        }
+                        onRefresh()
                     }
+                },
+                PanelAction(AppLanguage.text(R.string.pro_subtitle_export_srt)) {
+                    val srt = engine.exportSrtSubtitles()
+                    val cb = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    cb.setPrimaryClip(ClipData.newPlainText("Subtitles SRT", srt))
+                    Toast.makeText(
+                        activity,
+                        AppLanguage.text(R.string.pro_subtitle_exported, engine.richState().subtitles.size),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                },
+                PanelAction(AppLanguage.text(R.string.pro_subtitle_clear)) {
+                    engine.mutateRichState(recordUndo = true) { it.copy(subtitles = emptyList()) }
                     onRefresh()
-                }
-            }
-            .setNeutralButton(AppLanguage.text(R.string.pro_subtitle_export_srt)) { _, _ ->
-                val srt = engine.exportSrtSubtitles()
-                val cb = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                cb.setPrimaryClip(ClipData.newPlainText("Subtitles SRT", srt))
-                Toast.makeText(
-                    activity,
-                    AppLanguage.text(R.string.pro_subtitle_exported, engine.richState().subtitles.size),
-                    Toast.LENGTH_SHORT,
-                ).show()
-            }
-            .setNegativeButton(AppLanguage.text(R.string.pro_subtitle_clear)) { _, _ ->
-                engine.mutateRichState(recordUndo = true) { it.copy(subtitles = emptyList()) }
-                onRefresh()
-            }
-            .show()
+                },
+            ),
+        ))
     }
 
     fun showTransitionPanel(
@@ -502,6 +537,18 @@ internal object ProEditorPanels {
         var durMs = if (current.transitionMs > 0L) current.transitionMs else 500L
 
         val root = container(activity)
+        val group = RadioGroup(activity)
+        labels.forEachIndexed { index, label ->
+            group.addView(RadioButton(activity).apply {
+                id = index + 1
+                text = label
+                isChecked = index == selectedIdx
+                setTextColor(StudioUi.text)
+                minHeight = StudioUi.dp(activity, 48)
+            })
+        }
+        group.setOnCheckedChangeListener { _, id -> selectedIdx = (id - 1).coerceAtLeast(0) }
+        root.addView(group)
         addSeek(
             root, activity,
             AppLanguage.text(R.string.pro_transition_duration, durMs.toInt()),
@@ -509,22 +556,23 @@ internal object ProEditorPanels {
             { v -> AppLanguage.text(R.string.pro_transition_duration, v.coerceAtLeast(100)) },
         ) { v -> durMs = v.coerceAtLeast(100).toLong() }
 
-        AlertDialog.Builder(activity)
-            .setTitle(AppLanguage.text(R.string.pro_transition_title))
-            .setSingleChoiceItems(labels, selectedIdx) { _, which -> selectedIdx = which }
-            .setView(root)
-            .setPositiveButton(AppLanguage.text(R.string.pro_apply)) { _, _ ->
-                val kind = kinds[selectedIdx]
-                engine.setClipFx(clip.id) {
-                    it.copy(
-                        transitionIn = kind,
-                        transitionMs = if (kind == "none") 0L else durMs,
-                    )
-                }
-                onRefresh()
-            }
-            .setNegativeButton(AppLanguage.text(R.string.pro_close), null)
-            .show()
+        present(activity, PanelSpec(
+            title = AppLanguage.text(R.string.pro_transition_title),
+            content = wrapScroll(activity, root),
+            actions = listOf(
+                PanelAction(AppLanguage.text(R.string.pro_apply)) {
+                    val kind = kinds[selectedIdx]
+                    engine.setClipFx(clip.id) {
+                        it.copy(
+                            transitionIn = kind,
+                            transitionMs = if (kind == "none") 0L else durMs,
+                        )
+                    }
+                    onRefresh()
+                },
+                PanelAction(AppLanguage.text(R.string.pro_close)) {},
+            ),
+        ))
     }
 
     fun showTracksPanel(
@@ -546,33 +594,37 @@ internal object ProEditorPanels {
             )
         }
 
-        AlertDialog.Builder(activity)
-            .setTitle(AppLanguage.text(R.string.pro_tracks_title))
-            .setItems(
-                arrayOf(
-                    AppLanguage.text(R.string.pro_add_to_v2),
-                    AppLanguage.text(R.string.pro_add_to_a1),
-                    AppLanguage.text(R.string.pro_add_to_a2),
-                    *trackActions.toTypedArray(),
-                ),
-            ) { _, which ->
-                when (which) {
-                    0 -> { engine.ensureTrack("v2", false); onPickMediaForTrack("v2") }
-                    1 -> { engine.ensureTrack("a1", true); onPickMediaForTrack("a1") }
-                    2 -> { engine.ensureTrack("a2", true); onPickMediaForTrack("a2") }
-                    else -> {
-                        val idx = which - 3
-                        val track = tracks.getOrNull(idx / 2)
-                        if (track != null) {
-                            if (idx % 2 == 0) engine.setTrackState(track.id, !track.muted, track.locked)
-                            else engine.setTrackState(track.id, track.muted, !track.locked)
-                            onRefresh()
-                        }
-                    }
+        val items = mutableListOf<Pair<String, () -> Unit>>()
+        fun add(label: String, action: () -> Unit) { items += label to action }
+        add(AppLanguage.text(R.string.pro_add_to_v2)) { engine.ensureTrack("v2", false); onPickMediaForTrack("v2") }
+        add(AppLanguage.text(R.string.pro_add_to_a1)) { engine.ensureTrack("a1", true); onPickMediaForTrack("a1") }
+        add(AppLanguage.text(R.string.pro_add_to_a2)) { engine.ensureTrack("a2", true); onPickMediaForTrack("a2") }
+        trackActions.forEachIndexed { idx, label ->
+            add(label) {
+                val track = tracks.getOrNull(idx / 2)
+                if (track != null) {
+                    if (idx % 2 == 0) engine.setTrackState(track.id, !track.muted, track.locked)
+                    else engine.setTrackState(track.id, track.muted, !track.locked)
+                    onRefresh()
                 }
             }
-            .setNegativeButton(AppLanguage.text(R.string.pro_close), null)
-            .show()
+        }
+        val list = container(activity)
+        for ((label, action) in items) {
+            list.addView(Button(activity).apply {
+                text = label
+                isAllCaps = false
+                setTextColor(StudioUi.text)
+                background = StudioUi.shape(activity, StudioUi.raised, 14)
+                minHeight = StudioUi.dp(activity, 48)
+                setOnClickListener { action(); dismiss(activity) }
+            }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = StudioUi.dp(activity, 6) })
+        }
+        present(activity, PanelSpec(
+            title = AppLanguage.text(R.string.pro_tracks_title),
+            content = wrapScroll(activity, list),
+            actions = listOf(PanelAction(AppLanguage.text(R.string.pro_close)) {}),
+        ))
     }
 
     fun showBeatAndSceneCutPanel(
@@ -590,14 +642,15 @@ internal object ProEditorPanels {
             { v -> AppLanguage.text(R.string.pro_beat_bpm_label, v) },
         ) { v -> bpm = v.toDouble() }
 
-        val dialog = AlertDialog.Builder(activity)
-            .setTitle(AppLanguage.text(R.string.pro_beat_cut_title))
-            .setView(wrapScroll(activity, root))
-            .setPositiveButton(AppLanguage.text(R.string.pro_apply)) { _, _ ->
+        present(activity, PanelSpec(
+            title = AppLanguage.text(R.string.pro_beat_cut_title),
+            content = wrapScroll(activity, root),
+            actions = listOf(
+            PanelAction(AppLanguage.text(R.string.pro_apply)) {
                 engine.setBeatGrid(bpm, 0L)
                 onRefresh()
-            }
-            .setNeutralButton(AppLanguage.text(R.string.pro_detect_bpm)) { _, _ ->
+            },
+            PanelAction(AppLanguage.text(R.string.pro_detect_bpm)) {
                 if (selectedClip == null) {
                     Toast.makeText(activity, AppLanguage.text(R.string.pro_select_clip_first), Toast.LENGTH_SHORT).show()
                 } else {
@@ -613,8 +666,8 @@ internal object ProEditorPanels {
                         onRefresh()
                     }
                 }
-            }
-            .setNegativeButton(AppLanguage.text(R.string.pro_auto_scene_cut)) { _, _ ->
+            },
+            PanelAction(AppLanguage.text(R.string.pro_auto_scene_cut)) {
                 if (selectedClip == null) {
                     Toast.makeText(activity, AppLanguage.text(R.string.pro_select_clip_first), Toast.LENGTH_SHORT).show()
                 } else {
@@ -647,8 +700,8 @@ internal object ProEditorPanels {
                         }
                     }
                 }
-            }
-            .create()
-        dialog.show()
+            },
+            ),
+        ))
     }
 }

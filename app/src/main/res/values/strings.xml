@@ -611,4 +611,8 @@
     <string name="newproject_fps_ntsc_hd">NTSC HD</string>
     <string name="newproject_fps_action">Action</string>
     <string name="newproject_fps_slowmo">Slow-motion</string>
+    <string name="page_audio" formatted="false">Audio</string>
+    <string name="page_export" formatted="false">Export</string>
+    <string name="inspector_open">Inspector</string>
+    <string name="inspector_menu_hint">Select a clip, then choose a tool. The panel opens at the bottom of the screen.</string>
 </resources>

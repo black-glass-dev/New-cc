@@ -611,4 +611,8 @@
     <string name="newproject_fps_ntsc_hd">NTSC HD</string>
     <string name="newproject_fps_action">অ্যাকশন</string>
     <string name="newproject_fps_slowmo">স্লো-মোশন</string>
+    <string name="page_audio" formatted="false">অডিও</string>
+    <string name="page_export" formatted="false">এক্সপোর্ট</string>
+    <string name="inspector_open">ইন্সপেক্টর</string>
+    <string name="inspector_menu_hint">একটি ক্লিপ বেছে নিয়ে টুল চুনুন। প্যানেল স্ক্রিনের নিচে খুলবে।</string>
 </resources>

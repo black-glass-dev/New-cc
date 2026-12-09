@@ -1689,3 +1689,11 @@ Phone look and motion: NOT run here.
 - Edit tool row sits on a dark rounded pill, as in the reference toolbar. Tool colours and captions unchanged.
 - Not done: Import/Export header buttons, Timeline/Color bottom tabs, clip trim handles, Split+Freeze tool, zoom controls in the reference layout, transform overlay, colour grading panel.
 - Tests run here: `check_ui_resources.py`. Kotlin compile and device UI not run in this sandbox; CI is the first compile.
+
+## Pro-editor workspace and inspector (this branch)
+- Workspace pages are now Media, Edit, Color, Audio, Export. Flow is a status chip under the project name; tapping it opens the route text in the inspector.
+- New `PanelPresenter` / `PanelSpec` in `ProEditorPanels`. The eight `show*Panel` functions keep their controls and Apply/Reset/Close callbacks, but no longer open `AlertDialog`s.
+- `MainActivity` hosts a bottom inspector sheet (`presentPanel` / `dismissPanel`). The Edit page has an "Inspector" entry that lists Transform, Speed, Transition, Audio, Text and Subtitles.
+- Audio page holds Audio, Voiceover, Tracks and Beat & scene cut. Voiceover moved from the Tools row to Audio.
+- Not done: a landscape right column for the inspector (the sheet is bottom-only); the Trim tool is not in the inspector; Color and Media pages are unchanged; the Vulkan export path is untouched.
+- Tests run here: `check_ui_resources.py` (597 strings, parity and contrast). Kotlin compile and device UI were not run in this sandbox. CI is the first compile; the inspector has not been seen on a phone.
