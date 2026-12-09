@@ -35,23 +35,25 @@ internal enum class WorkspacePage(val group: String, val labelRes: Int, val icon
     EXPORT("Export", R.string.page_export, StudioIcon.EXPORT);
 
     companion object {
-        /** Switcher order, left to right. */
-        val ordered: List<WorkspacePage> = listOf(MEDIA, EDIT, COLOR, AUDIO, EXPORT)
+        /** Switcher order, left to right. Qualified entries: a companion cannot use bare entry names. */
+        val ordered: List<WorkspacePage> =
+            listOf(WorkspacePage.MEDIA, WorkspacePage.EDIT, WorkspacePage.COLOR, WorkspacePage.AUDIO, WorkspacePage.EXPORT)
 
         /** Secondary tool drawer. A panel group, not a page: no tab represents it. */
         const val TOOLS = "Tools"
 
         /** The tab a panel group highlights. */
-        fun pageFor(raw: String?): WorkspacePage = ordered.firstOrNull { it.group == normalize(raw) } ?: EDIT
+        fun pageFor(raw: String?): WorkspacePage =
+            ordered.firstOrNull { it.group == normalize(raw) } ?: WorkspacePage.EDIT
 
         /**
          * Legacy keys and non-page states mapped onto a panel group.
          * Deliver was the render page (now Export); Flow is a status chip (its route text lives on Edit).
          */
         fun normalize(raw: String?): String = when (raw) {
-            null -> EDIT.group
-            "Deliver" -> EXPORT.group
-            "Flow" -> EDIT.group
+            null -> WorkspacePage.EDIT.group
+            "Deliver" -> WorkspacePage.EXPORT.group
+            "Flow" -> WorkspacePage.EDIT.group
             else -> raw
         }
     }

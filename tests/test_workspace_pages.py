@@ -19,11 +19,14 @@ assert [p[0] for p in pages] == ['MEDIA', 'EDIT', 'COLOR', 'AUDIO', 'EXPORT'], p
 assert [p[1] for p in pages] == ['Media', 'Edit', 'Color', 'Audio', 'Export'], pages
 assert [p[3] for p in pages] == ['MEDIA', 'EDIT', 'COLOR', 'AUDIO', 'EXPORT'], pages
 assert all(p[2].startswith('page_') for p in pages), pages
-assert 'val ordered: List<WorkspacePage> = listOf(MEDIA, EDIT, COLOR, AUDIO, EXPORT)' in SHELL
+ordered = re.search(r'val ordered: List<WorkspacePage>\s*=\s*listOf\(([^)]*)\)', SHELL.replace('\n', ' '))
+assert ordered and [t.strip().split('.')[-1] for t in ordered.group(1).split(',')] == ['MEDIA', 'EDIT', 'COLOR', 'AUDIO', 'EXPORT'], ordered
 print(f'five-page model in order with glyphs and page_ labels passed')
 
 # 2. Flow and the old Deliver name are aliases, never pages.
-assert '"Flow" -> EDIT.group' in SHELL and '"Deliver" -> EXPORT.group' in SHELL
+assert re.search(r'"Flow" -> (WorkspacePage\.)?EDIT\.group', SHELL), 'Flow must map to the Edit page'
+assert re.search(r'"Deliver" -> (WorkspacePage\.)?EXPORT\.group', SHELL), 'Deliver must map to Export'
+assert 'WorkspacePage.TOOLS' in SHELL or 'val TOOLS = "Tools"' in SHELL
 assert 'WorkspacePage.FLOW' not in ACTIVITY and '("Flow", R.string' not in SHELL
 assert 'FlowStatusChip(' in SHELL and 'FlowStatusChip(this' in ACTIVITY
 assert all(page[3] != 'FLOW' for page in pages), 'Flow must not occupy a tab'
@@ -41,7 +44,7 @@ print('persistent chrome order (header, tabs, stage) passed')
 # 4. Page switching only changes visibility; the viewer and timeline instances are never rebuilt.
 apply_body = SHELL[SHELL.index('fun apply(group: String)'):SHELL.index('    }', SHELL.index('fun apply(group: String)'))]
 assert 'removeView' not in apply_body and 'addView' not in apply_body, 'page switching must not re-parent views'
-assert 'if (view.visibility != next) view.visibility = next' in apply_body
+assert re.search(r'view\.visibility != next\) view\.visibility = next', apply_body)
 assert 'preview = AspectRatioTextureView(this)' in ACTIVITY and ACTIVITY.count('preview = AspectRatioTextureView(') == 1
 assert 'timelineContainer' in ACTIVITY and re.search(r'pagePanels\.register\("(Media|Edit|Color|Audio|Export|Tools)"', ACTIVITY)
 assert 'workspacePanels' not in ACTIVITY and 'workspaceTabs' not in ACTIVITY
